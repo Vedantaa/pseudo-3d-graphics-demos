@@ -39,3 +39,5 @@ gmon.out
 *.swp
 *.bak
 *.tmp
+
+context.md
