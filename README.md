@@ -30,7 +30,10 @@ Install GCC, Make, raylib with its development files, and Rust 1.85+ with Cargo.
 Run `make run` from the repository root or `make test` for the C test suite.
 Use `make operations` to build just the Rust static library.
 
-C owns the map, input, and raylib rendering. Each directory in
-`src/operations` pairs a C header with its Rust implementation in `mod.rs`.
+C owns the map, input, and raylib rendering. CPU operations
+pair a C header with a Rust implementation in `src/operations/<module>/mod.rs`.
+GPU operations live in `src/operations/shaders/`. Tune wall distortion, wave
+count and solarisation in `CreateVisualParameters()`. The renderer passes
+these values to `wall.fs` once per frame.
 Keep the shared layouts in `lib.rs` synchronized with raylib and
 `src/sources/map/map.h`, including map dimensions, sprite capacity, and tile size.

@@ -3,7 +3,9 @@
 
 int main(void)
 {
-    assert(CreateComposition().params.posterise);
+    WallParameters wall = CreateComposition().params.wall;
+    assert(wall.enabled);
+    assert(wall.distortion == 0.025f && wall.waves == 1.0f && wall.solarisation == 3.0f);
 
     Color close = CalculateWallColor(0);
     Color far = CalculateWallColor(192);

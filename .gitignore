@@ -41,5 +41,6 @@ gmon.out
 *.tmp
 
 context.md
+/context-modularity.md
 
 /src/operations/target/

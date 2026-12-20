@@ -10,8 +10,11 @@ typedef struct
 {
     Texture2D cat, wall;
     Shader wallShader;
+    int enabledLoc, distortionLoc, wavesLoc, solarisationLoc;
 } RenderAssets;
 
+bool LoadRenderAssets(RenderAssets *assets, bool hasSprites);
+void UnloadRenderAssets(RenderAssets assets);
 void DrawFrame(const Map *map, Player player, Composition composition, RenderAssets assets);
 
 #endif

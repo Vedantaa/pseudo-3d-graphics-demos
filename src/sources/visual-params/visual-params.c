@@ -9,7 +9,12 @@ VisualParameters CreateVisualParameters(void)
     return (VisualParameters){
         .fov = 155.0f,
         .stripWidth = 4,
-        .posterise = true,
+        .wall = {
+            .enabled = true,
+            .distortion = 0.025f,
+            .waves = 1.0f,
+            .solarisation = 3.0f
+        },
         .sky = {
             .colorHz = 0.10f,
             .bands = 1.0f,
@@ -38,7 +43,7 @@ VisualParameters UpdateVisualParameters(VisualParameters pars, float dt)
     if (IsKeyDown(KEY_DOWN))
         pars.fov -= 30.0f * dt;
 
-    if (IsKeyPressed(KEY_T)) pars.posterise = !pars.posterise;
+    if (IsKeyPressed(KEY_T)) pars.wall.enabled = !pars.wall.enabled;
 
     // Strip width
     if (IsKeyPressed(KEY_E))

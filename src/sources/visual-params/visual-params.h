@@ -12,9 +12,17 @@ typedef struct
 
 typedef struct
 {
+    bool enabled;
+    float distortion;    // Fraction of a texture repeat
+    float waves;         // Whole cycles join across tile edges
+    float solarisation;  // Radians per unit of tone
+} WallParameters;
+
+typedef struct
+{
     float fov;
     int stripWidth;
-    bool posterise;
+    WallParameters wall;
     SkyParameters sky;
 } VisualParameters;
 

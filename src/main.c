@@ -1,6 +1,4 @@
 #include "raylib.h"
-#include "rlgl.h"
-#include <stddef.h>
 
 #include "sources/map/map.h"
 #include "sources/mov-params/mov-params.h"
@@ -18,41 +16,17 @@ int main(int argc, char **argv)
     InitWindow(1280, 720, "Visual Experiment");
     SetTargetFPS(60);
 
-    Texture2D cat = {0};
-    if (map.spriteCount)
+    RenderAssets assets = {0};
+    if (!LoadRenderAssets(&assets, map.spriteCount > 0))
     {
-        cat = LoadTexture("assets/sprites/cat-eff.png");
-        if (!cat.id)
-        {
-            CloseWindow();
-            return 1;
-        }
+        CloseWindow();
+        return 1;
     }
 
     Player player = CreatePlayer();
     player.position = (Vector2){(map.spawnX + 0.5f) * TILE_SIZE,
                                 (map.spawnY + 0.5f) * TILE_SIZE};
     Composition composition = CreateComposition();
-
-    Texture2D wall = LoadTexture("assets/walls/wall.png");
-    if (!wall.id)
-    {
-        if (cat.id) UnloadTexture(cat);
-        CloseWindow();
-        return 1;
-    }
-    SetTextureWrap(wall, TEXTURE_WRAP_REPEAT);
-    RenderAssets assets = {cat, wall, LoadShader(NULL, "shaders/wall.fs")};
-
-    // Raylib can fall back to its default shader if compilation fails.
-    if (!IsShaderValid(assets.wallShader) || assets.wallShader.id == rlGetShaderIdDefault())
-    {
-        TraceLog(LOG_ERROR, "Could not load shaders/wall.fs");
-        UnloadTexture(wall);
-        if (cat.id) UnloadTexture(cat);
-        CloseWindow();
-        return 1;
-    }
 
     while (!WindowShouldClose())
     {
@@ -75,9 +49,7 @@ int main(int argc, char **argv)
         DrawFrame(&map, player, composition, assets);
     }
 
-    UnloadShader(assets.wallShader);
-    UnloadTexture(wall);
-    if (cat.id) UnloadTexture(cat);
+    UnloadRenderAssets(assets);
     CloseWindow();
     return 0;
 }
