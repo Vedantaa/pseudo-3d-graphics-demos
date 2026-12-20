@@ -1,4 +1,4 @@
-#include "../src/renderer/renderer.h"
+#include "../src/visuals/visuals.h"
 #include <assert.h>
 
 int main(void)

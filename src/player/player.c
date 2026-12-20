@@ -6,7 +6,17 @@ Player CreatePlayer(void)
     return (Player){
         .position = {256.0f, 256.0f},
         .angle = 0.0f,
-        .moveSpeed = 150.0f
+        .movement = CreateMovementParameters()
+    };
+}
+
+PlayerInput ReadPlayerInput(void)
+{
+    return (PlayerInput){
+        .forward = IsKeyDown(KEY_W) - IsKeyDown(KEY_S),
+        .strafe = IsKeyDown(KEY_D) - IsKeyDown(KEY_A),
+        .turn = IsKeyDown(KEY_RIGHT) - IsKeyDown(KEY_LEFT),
+        .sprint = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT)
     };
 }
 
@@ -37,19 +47,18 @@ static bool HitsWall(const Map *map, Vector2 center)
     return false;
 }
 
-Player UpdatePlayer(Player player, PlayerInput input, const Map *map,
-                    float rotationSpeed, float dt)
+Player UpdatePlayer(Player player, PlayerInput input, const Map *map, float dt)
 {
-    player.angle += input.turn * rotationSpeed * dt;
+    player.angle += input.turn * player.movement.rotationSpeed * dt;
 
     float length = hypotf(input.forward, input.strafe);
-    if (length == 0.0f || player.moveSpeed <= 0.0f || dt <= 0.0f)
+    if (length == 0.0f || player.movement.moveSpeed <= 0.0f || dt <= 0.0f)
         return player;
 
     // Rotate local forward and right into world coordinates.
     float c = cosf(player.angle);
     float s = sinf(player.angle);
-    float distance = player.moveSpeed * (input.sprint ? 2.0f : 1.0f) * dt;
+    float distance = player.movement.moveSpeed * (input.sprint ? 2.0f : 1.0f) * dt;
 
     // Split long moves so a slow frame can't carry us through a wall.
     int steps = (int)ceilf(distance / PLAYER_RADIUS);

@@ -1,10 +1,11 @@
 #include "raylib.h"
 
-#include "input/input.h"
-#include "map/map.h"
-#include "pars/pars.h"
+#include "sources/map/map.h"
+#include "sources/mov-params/mov-params.h"
+#include "sources/visual-params/visual-params.h"
 #include "player/player.h"
 #include "renderer/renderer.h"
+#include "visuals/visuals.h"
 
 int main(int argc, char **argv)
 {
@@ -29,18 +30,27 @@ int main(int argc, char **argv)
     Player player = CreatePlayer();
     player.position = (Vector2){(map.spawnX + 0.5f) * TILE_SIZE,
                                 (map.spawnY + 0.5f) * TILE_SIZE};
-    Parameters pars = CreateParameters();
+    Visuals visuals = CreateVisuals();
 
     while (!WindowShouldClose())
     {
         const float dt = GetFrameTime();
-        pars = UpdateParameters(pars, dt);
-        pars.sky = AdvanceSky(pars.sky, dt);
+        if (IsKeyPressed(KEY_R))
+        {
+            visuals = CreateVisuals();
+            player.movement = CreateMovementParameters();
+        }
+        else
+        {
+            visuals.params = UpdateVisualParameters(visuals.params, dt);
+            player.movement = UpdateMovementParameters(player.movement, dt);
+        }
 
+        visuals = AdvanceVisuals(visuals, dt);
         const PlayerInput input = ReadPlayerInput();
-        player = UpdatePlayer(player, input, &map, pars.rotationSpeed, dt);
+        player = UpdatePlayer(player, input, &map, dt);
 
-        DrawFrame(&map, player, pars, cat);
+        DrawFrame(&map, player, visuals, cat);
     }
 
     if (cat.id) UnloadTexture(cat);

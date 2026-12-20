@@ -2,11 +2,10 @@
 #define RENDERER_H
 
 #include "raylib.h"
-#include "../map/map.h"
-#include "../pars/pars.h"
+#include "../sources/map/map.h"
 #include "../player/player.h"
+#include "../visuals/visuals.h"
 
-Color CalculateWallColor(float depth);
-void DrawFrame(const Map *map, Player player, Parameters pars, Texture2D cat);
+void DrawFrame(const Map *map, Player player, Visuals visuals, Texture2D cat);
 
 #endif

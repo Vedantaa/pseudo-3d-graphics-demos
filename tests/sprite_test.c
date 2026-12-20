@@ -1,20 +1,5 @@
-#include "../src/sprite/sprite.h"
+#include "../src/operations/sprite/sprite.h"
 #include <assert.h>
-
-static int draws;
-
-// Capture the projected strips without opening a graphics window.
-void CaptureStrip(Texture2D texture, Rectangle src, Rectangle dst,
-                    Vector2 origin, float rotation, Color tint)
-{
-    (void)texture;
-    (void)origin;
-    (void)rotation;
-    (void)tint;
-    assert(src.x == 0 && src.width == 16);
-    assert(dst.x == 16 && dst.y == 16 && dst.height == 32);
-    draws++;
-}
 
 int main(void)
 {
@@ -26,12 +11,27 @@ int main(void)
     assert(LoadMap(&map, "tests/sprite_map.txt"));
     assert(map.spriteCount == 2);
     assert(GetTile(&map, 3, 1) == TILE_EMPTY);
-    Player player = {.position = {2.5f * TILE_SIZE, 1.5f * TILE_SIZE}};
-    Texture2D texture = {.id = 1, .width = 32, .height = 32};
-    Rectangle view = {0, 0, 64, 64};
+    Projection view = {
+        .view = {0, 0, 64, 64},
+        .origin = {2.5f * TILE_SIZE, 1.5f * TILE_SIZE},
+        .distance = 32,
+        .stripWidth = 16
+    };
+    Vector2 imageSize = {32, 32};
+    ProjectedSprite visible[MAX_SPRITES];
     // One cat behind the camera, right half of the other behind a wall.
+    assert(ProjectSprites(&map, view, imageSize, visible) == 1);
     float depths[] = {128, 128, 32, 32};
-    DrawSprites(&map, player, texture, view, 32, depths, 16);
-    assert(draws == 1);
+    int strips = 0;
+    for (int i = 0; i < 4; i++)
+    {
+        SpriteStrip strip = ClipSprite(visible[0], imageSize, i * view.stripWidth,
+                                      view.stripWidth, depths[i]);
+        if (strip.dst.width == 0) continue;
+        assert(strip.src.x == 0 && strip.src.width == 16);
+        assert(strip.dst.x == 16 && strip.dst.y == 16 && strip.dst.height == 32);
+        strips++;
+    }
+    assert(strips == 1);
     return 0;
 }

@@ -2,9 +2,10 @@ CC = gcc
 CFLAGS = -Wall -Wextra -std=c99 -g
 LIBS = -lraylib -lGL -lm -lpthread -ldl -lrt -lX11
 
-SRC = $(wildcard src/*.c src/*/*.c)
+SRC = $(wildcard src/*.c src/*/*.c src/sources/*/*.c src/operations/*/*.c)
 TARGET = build/demo
 
+.PHONY: all run clean test
 all:
 	mkdir -p build
 	$(CC) $(CFLAGS) $(SRC) -o $(TARGET) $(LIBS)
@@ -15,14 +16,18 @@ run: all
 clean:
 	rm -rf build
 
-.PHONY: test
+MAP = src/sources/map/map.c
+VISUALS = src/visuals/visuals.c src/sources/visual-params/visual-params.c src/operations/signals/signals.c
+
 test:
 	mkdir -p build
-	$(CC) $(CFLAGS) tests/player_test.c src/player/player.c src/map/map.c -o build/player_test $(LIBS)
+	$(CC) $(CFLAGS) tests/player_test.c src/player/player.c src/sources/mov-params/mov-params.c $(MAP) -o build/player_test $(LIBS)
 	./build/player_test
-	$(CC) $(CFLAGS) tests/shading_test.c src/renderer/renderer.c src/sky/sky.c src/sprite/sprite.c src/raycaster/raycaster.c src/map/map.c -o build/shading_test $(LIBS)
+	$(CC) $(CFLAGS) tests/shading_test.c $(VISUALS) -o build/shading_test $(LIBS)
 	./build/shading_test
-	$(CC) $(CFLAGS) -DDrawTexturePro=CaptureStrip tests/sprite_test.c src/sprite/sprite.c src/map/map.c -o build/sprite_test $(LIBS)
+	$(CC) $(CFLAGS) tests/sprite_test.c src/operations/sprite/sprite.c $(MAP) -o build/sprite_test $(LIBS)
 	./build/sprite_test
-	$(CC) $(CFLAGS) tests/sky_test.c src/sky/sky.c -o build/sky_test -lm
+	$(CC) $(CFLAGS) tests/sky_test.c $(VISUALS) src/operations/sky/sky.c -o build/sky_test $(LIBS)
 	./build/sky_test
+	$(CC) $(CFLAGS) tests/projection_test.c src/operations/projection/projection.c src/operations/raycaster/raycaster.c $(MAP) -o build/projection_test -lm
+	./build/projection_test
