@@ -1,4 +1,6 @@
 #include "raylib.h"
+#include "rlgl.h"
+#include <stddef.h>
 
 #include "sources/map/map.h"
 #include "sources/mov-params/mov-params.h"
@@ -10,7 +12,7 @@
 int main(int argc, char **argv)
 {
     Map map;
-    if (!LoadMap(&map, argc > 1 ? argv[1] : "level-maps/level_70x70.txt"))
+    if (!LoadMap(&map, argc > 1 ? argv[1] : "level-maps/skyline.txt"))
         return 1;
 
     InitWindow(1280, 720, "Visual Experiment");
@@ -32,6 +34,26 @@ int main(int argc, char **argv)
                                 (map.spawnY + 0.5f) * TILE_SIZE};
     Composition composition = CreateComposition();
 
+    Texture2D wall = LoadTexture("assets/walls/wall.png");
+    if (!wall.id)
+    {
+        if (cat.id) UnloadTexture(cat);
+        CloseWindow();
+        return 1;
+    }
+    SetTextureWrap(wall, TEXTURE_WRAP_REPEAT);
+    RenderAssets assets = {cat, wall, LoadShader(NULL, "shaders/wall.fs")};
+
+    // Raylib can fall back to its default shader if compilation fails.
+    if (!IsShaderValid(assets.wallShader) || assets.wallShader.id == rlGetShaderIdDefault())
+    {
+        TraceLog(LOG_ERROR, "Could not load shaders/wall.fs");
+        UnloadTexture(wall);
+        if (cat.id) UnloadTexture(cat);
+        CloseWindow();
+        return 1;
+    }
+
     while (!WindowShouldClose())
     {
         const float dt = GetFrameTime();
@@ -50,9 +72,11 @@ int main(int argc, char **argv)
         const PlayerInput input = ReadPlayerInput();
         player = UpdatePlayer(player, input, &map, dt);
 
-        DrawFrame(&map, player, composition, cat);
+        DrawFrame(&map, player, composition, assets);
     }
 
+    UnloadShader(assets.wallShader);
+    UnloadTexture(wall);
     if (cat.id) UnloadTexture(cat);
     CloseWindow();
     return 0;

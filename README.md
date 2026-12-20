@@ -3,8 +3,26 @@ Making raycasted visual demos
 Now with digital differential analyzer raycasting
 
 ## ASCII levels
-Levels are ascii, make more with the python script included in project base.
+Run `make && ./build/demo level-maps/skyline.txt` to see three overlapping
+walls straight ahead. The default level is unchanged.
 
+Use `.` for open ground, `P` for spawn and `C` for a sprite. A wall marked
+`#` or `1` is four tile widths high. Digits `2` through `9` multiply that
+height. All walls start at ground level and block movement.
+
+The raycaster records increasing heights along each ray. Projection uses
+the same eye height for every wall and clips each farther strip at the
+highest visible edge so far. The nearest hit still sets sprite visibility
+and the endpoint on the overhead map.
+
+
+## Wall texture
+
+All walls use `assets/walls/wall.png`. Replace the PNG and restart the demo
+to change it. The image repeats once per tile in each direction. Wall FX starts on. Press
+`T` to toggle distortion, solarisation and four-colour posterisation together.
+Press `Q` to narrow the strips for
+more detail.
 
 ## Build and test
 

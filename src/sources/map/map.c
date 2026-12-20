@@ -41,6 +41,11 @@ bool LoadMap(Map *map, const char *path)
         for (int x = 0; x < width; x++)
         {
             char tile = line[x];
+            if (tile >= '1' && tile <= '9')
+            {
+                map->tiles[y][x] = (Tile)(tile - '0');
+                continue;
+            }
             if (tile == 'C')
             {
                 if (map->spriteCount == MAX_SPRITES)
@@ -54,7 +59,7 @@ bool LoadMap(Map *map, const char *path)
             }
             else if (tile != '#' && tile != '.' && tile != 'P')
             {
-                error = "expected #, ., C or P";
+                error = "expected #, 1-9, ., C or P";
                 break;
             }
             if (tile == 'P' && hasSpawn)

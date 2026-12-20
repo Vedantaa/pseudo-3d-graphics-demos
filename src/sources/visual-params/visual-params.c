@@ -9,6 +9,7 @@ VisualParameters CreateVisualParameters(void)
     return (VisualParameters){
         .fov = 155.0f,
         .stripWidth = 4,
+        .posterise = true,
         .sky = {
             .colorHz = 0.10f,
             .bands = 1.0f,
@@ -36,6 +37,8 @@ VisualParameters UpdateVisualParameters(VisualParameters pars, float dt)
 
     if (IsKeyDown(KEY_DOWN))
         pars.fov -= 30.0f * dt;
+
+    if (IsKeyPressed(KEY_T)) pars.posterise = !pars.posterise;
 
     // Strip width
     if (IsKeyPressed(KEY_E))

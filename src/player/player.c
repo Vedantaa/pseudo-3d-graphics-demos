@@ -32,7 +32,7 @@ static bool HitsWall(const Map *map, Vector2 center)
     {
         for (int x = left; x <= right; x++)
         {
-            if (GetTile(map, x, y) != TILE_WALL)
+            if (GetTile(map, x, y) == TILE_EMPTY)
                 continue;
 
             // Find the closest point on the tile, including its corners.

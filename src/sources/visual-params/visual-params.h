@@ -1,5 +1,6 @@
 #ifndef VISUAL_PARAMS_H
 #define VISUAL_PARAMS_H
+#include <stdbool.h>
 
 typedef struct
 {
@@ -13,6 +14,7 @@ typedef struct
 {
     float fov;
     int stripWidth;
+    bool posterise;
     SkyParameters sky;
 } VisualParameters;
 

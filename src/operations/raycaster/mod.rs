@@ -1,9 +1,12 @@
 use crate::{Map, TILE_SIZE, Vector2};
 
 #[repr(C)]
+#[derive(Clone, Copy)]
 pub struct RayHit {
     position: Vector2,
     distance: f32,
+    height: i32,
+    u: f32,
 }
 
 struct Axis {
@@ -44,30 +47,75 @@ impl Axis {
 
 #[unsafe(export_name = "CastRay")]
 pub extern "C" fn cast_ray(map: &Map, origin: Vector2, angle: f32) -> RayHit {
+    cast_ray_layers(map, origin, angle).hits[0]
+}
+
+// Matches TILE_MAX_HEIGHT in map.h.
+const MAX_HEIGHT: usize = 9;
+
+#[repr(C)]
+pub struct RayLayers {
+    hits: [RayHit; MAX_HEIGHT],
+    count: i32,
+}
+
+#[unsafe(export_name = "CastRayLayers")]
+pub extern "C" fn cast_ray_layers(map: &Map, origin: Vector2, angle: f32) -> RayLayers {
+    let mut layers = RayLayers {
+        hits: [RayHit {
+            position: origin,
+            distance: 0.0,
+            height: 0,
+            u: 0.0,
+        }; MAX_HEIGHT],
+        count: 0,
+    };
+    let mut tallest = 0;
     let (dy, dx) = angle.sin_cos();
     let mut x = Axis::new(origin.x, dx);
     let mut y = Axis::new(origin.y, dy);
     let mut distance = 0.0;
-    // As in GetTile, the map boundary acts as a wall.
-    while x.cell >= 0
-        && x.cell < map.width
-        && y.cell >= 0
-        && y.cell < map.height
-        && map.tiles[y.cell as usize][x.cell as usize] == 0
-    {
+    let mut crossed_x = false;
+    loop {
+        let outside = x.cell < 0 || x.cell >= map.width || y.cell < 0 || y.cell >= map.height;
+        let height = if outside {
+            1
+        } else {
+            map.tiles[y.cell as usize][x.cell as usize]
+        };
+        // A farther wall of equal or lesser height is always hidden.
+        if height > tallest {
+            let i = layers.count as usize;
+            let position = Vector2 {
+                x: (origin.x as f64 + dx as f64 * distance) as f32,
+                y: (origin.y as f64 + dy as f64 * distance) as f32,
+            };
+            // Follow the face from left to right as seen by the player.
+            let along = if crossed_x {
+                position.y * dx.signum()
+            } else {
+                -position.x * dy.signum()
+            };
+            layers.hits[i] = RayHit {
+                u: (along / TILE_SIZE).rem_euclid(1.0),
+                position,
+                distance: distance as f32,
+                height,
+            };
+            layers.count += 1;
+            tallest = height;
+        }
+        if outside || tallest >= MAX_HEIGHT as i32 {
+            break;
+        }
         distance = x.next.min(y.next);
         if !distance.is_finite() {
             break;
         }
         // At a corner both axes cross at the same distance.
+        crossed_x = x.next == distance;
         x.cross(distance);
         y.cross(distance);
     }
-    RayHit {
-        position: Vector2 {
-            x: (origin.x as f64 + dx as f64 * distance) as f32,
-            y: (origin.y as f64 + dy as f64 * distance) as f32,
-        },
-        distance: distance as f32,
-    }
+    layers
 }

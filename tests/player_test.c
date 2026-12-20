@@ -26,6 +26,10 @@ int main(void)
     p = UpdatePlayer(start, sprint, &map, 1);
     assert(p.position.x <= 320 - PLAYER_RADIUS && p.position.x >= 304);
 
+    map.tiles[4][5] = TILE_MAX_HEIGHT;
+    p = UpdatePlayer(start, sprint, &map, 1);
+    assert(p.position.x <= 320 - PLAYER_RADIUS && p.position.x >= 304);
+
     // Slide along the outside wall.
     start.position = (Vector2){448 - PLAYER_RADIUS, 200};
     p = UpdatePlayer(start, diagonal, &map, 0.1f);

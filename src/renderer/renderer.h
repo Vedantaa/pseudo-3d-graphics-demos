@@ -6,6 +6,12 @@
 #include "../player/player.h"
 #include "../composition/composition.h"
 
-void DrawFrame(const Map *map, Player player, Composition composition, Texture2D cat);
+typedef struct
+{
+    Texture2D cat, wall;
+    Shader wallShader;
+} RenderAssets;
+
+void DrawFrame(const Map *map, Player player, Composition composition, RenderAssets assets);
 
 #endif

@@ -3,6 +3,8 @@
 
 int main(void)
 {
+    assert(CreateComposition().params.posterise);
+
     Color close = CalculateWallColor(0);
     Color far = CalculateWallColor(192);
 

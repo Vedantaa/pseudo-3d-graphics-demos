@@ -11,7 +11,8 @@
 typedef enum
 {
     TILE_EMPTY = 0,
-    TILE_WALL = 1
+    TILE_WALL = 1,
+    TILE_MAX_HEIGHT = 9
 } Tile;
 
 typedef struct
