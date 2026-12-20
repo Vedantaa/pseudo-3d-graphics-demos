@@ -3,7 +3,7 @@ CFLAGS = -Wall -Wextra -std=c99 -g
 LIBS = -lraylib -lGL -lm -lpthread -ldl -lrt -lX11
 
 SRC = $(wildcard src/*.c src/*/*.c)
-TARGET = build/game
+TARGET = build/demo
 
 all:
 	mkdir -p build
