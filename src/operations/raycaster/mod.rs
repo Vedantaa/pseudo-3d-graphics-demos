@@ -119,3 +119,29 @@ pub extern "C" fn cast_ray_layers(map: &Map, origin: Vector2, angle: f32) -> Ray
     }
     layers
 }
+
+// Sun toward map northwest. For each tile toward the sun, project its
+// roof down to the receiving wall. Return the highest shadow in tile widths.
+#[unsafe(export_name = "WallShadowHeight")]
+pub extern "C" fn wall_shadow_height(map: &Map, position: Vector2) -> f32 {
+    const RISE: f32 = 0.8;
+    let mut x = Axis::new(position.x, -0.8);
+    let mut y = Axis::new(position.y, -0.6);
+    // Start on the sunward side of a grid line, including outer map edges.
+    x.cross(0.0);
+    y.cross(0.0);
+    let mut distance = 0.0;
+    let mut shadow = 0.0_f32;
+    while x.cell >= 0 && x.cell < map.width && y.cell >= 0 && y.cell < map.height {
+        let roof = map.tiles[y.cell as usize][x.cell as usize] as f32 * 4.0;
+        shadow = shadow.max(roof - distance * RISE);
+        let next = x.next.min(y.next);
+        distance = next as f32 / TILE_SIZE;
+        if MAX_HEIGHT as f32 * 4.0 - distance * RISE <= shadow {
+            break;
+        }
+        x.cross(next);
+        y.cross(next);
+    }
+    shadow
+}

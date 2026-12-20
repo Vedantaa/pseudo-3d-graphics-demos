@@ -19,6 +19,7 @@ typedef struct
     int count;
 } RayLayers;
 
+float WallShadowHeight(const Map *map, Vector2 position);
 RayLayers CastRayLayers(const Map *map, Vector2 origin, float angle);
 RayHit CastRay(const Map *map, Vector2 origin, float angle);
 

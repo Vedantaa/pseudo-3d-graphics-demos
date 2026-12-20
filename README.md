@@ -21,8 +21,8 @@ and the endpoint on the overhead map.
 All walls use `assets/walls/wall.png`. Replace the PNG and restart the demo
 to change it. The image repeats once per tile in each direction. Wall FX starts on. Press
 `T` to toggle distortion, solarisation and four-colour posterisation together.
-Press `Q` to narrow the strips for
-more detail.
+Walls cast shadows in both modes. The sun shines from the upper left of
+the map. Press `Q` to narrow the strips for more detail along shadow edges.
 
 ## Build and test
 

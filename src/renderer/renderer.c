@@ -82,7 +82,10 @@ static void Draw3DView(const Map *map, Player player, Composition composition, f
 
     float wallDepth[numRays];
     Vector2 endpoints[numRays];
-    if (composition.params.posterise) BeginShaderMode(assets.wallShader);
+    int posterise = composition.params.posterise;
+    SetShaderValue(assets.wallShader, GetShaderLocation(assets.wallShader, "posterise"),
+                   &posterise, SHADER_UNIFORM_INT);
+    BeginShaderMode(assets.wallShader);
     for (int i = 0; i < numRays; i++)
     {
         float rayAngle = RayAngle(projection, i);
@@ -99,14 +102,17 @@ static void Draw3DView(const Map *map, Player player, Composition composition, f
             {
                 Rectangle source = WallSource(projection, wall, depth, layers.hits[j].u,
                                               assets.wall.width, assets.wall.height);
-                Color tint = composition.params.posterise ? CalculateWallColor(depth) : WHITE;
+                Color tint = CalculateWallColor(depth);
+                // Opaque walls use vertex alpha to send a shadow height per strip.
+                float shadow = WallShadowHeight(map, layers.hits[j].position);
+                tint.a = (unsigned char)roundf(255 * shadow / (4 * TILE_MAX_HEIGHT));
                 DrawTexturePro(assets.wall, source, wall, (Vector2){0}, 0, tint);
                 clipBottom = wall.y;
             }
         }
     }
 
-    if (composition.params.posterise) EndShaderMode();
+    EndShaderMode();
 
     Vector2 start = MapPoint(player.position, scale);
     for (int i = 0; i < numRays; i++)

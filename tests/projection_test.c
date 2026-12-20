@@ -73,5 +73,17 @@ int main(void)
     assert(source.y == -344 && source.height == 688);
     source = WallSource(view, behind, 640, 0.5f, 178, 172);
     assert(source.y == -1032 && source.height == 344);
+    // A west-facing wall sees the sun. Its east face shades itself.
+    Map scene = {.width = 8, .height = 8};
+    scene.tiles[5][5] = TILE_WALL;
+    Vector2 west = {5 * TILE_SIZE, 5.75f * TILE_SIZE};
+    Vector2 east = {6 * TILE_SIZE, 5.5f * TILE_SIZE};
+    assert(WallShadowHeight(&scene, west) == 0);
+    assert(WallShadowHeight(&scene, east) == 4);
+    // Two tiles west, the light ray has risen two tile widths.
+    scene.tiles[4][2] = TILE_WALL;
+    assert(fabsf(WallShadowHeight(&scene, west) - 2) < 0.001f);
+    scene.tiles[4][2] = 3;
+    assert(fabsf(WallShadowHeight(&scene, west) - 10) < 0.001f);
     return 0;
 }
