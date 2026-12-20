@@ -1,0 +1,41 @@
+
+# Build directories
+/build/
+/bin/
+/obj/
+
+# Compiled object files
+*.o
+*.obj
+
+# Compiled libraries
+*.a
+*.so
+*.dll
+
+# Executables
+*.exe
+/a.out
+/artwork
+
+# Compiler dependency files
+*.d
+
+# Debugging and profiling
+core
+core.*
+*.gch
+*.gcno
+*.gcda
+gmon.out
+
+# Kate editor files
+.kateproject
+.kateproject.local
+*.kate-swp
+
+# Temporary and backup files
+*~
+*.swp
+*.bak
+*.tmp
