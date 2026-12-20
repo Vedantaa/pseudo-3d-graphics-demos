@@ -41,9 +41,20 @@ bool LoadMap(Map *map, const char *path)
         for (int x = 0; x < width; x++)
         {
             char tile = line[x];
-            if (tile != '#' && tile != '.' && tile != 'P')
+            if (tile == 'C')
             {
-                error = "expected #, . or P";
+                if (map->spriteCount == MAX_SPRITES)
+                {
+                    error = "too many sprites";
+                    break;
+                }
+                int index = map->spriteCount++;
+                map->sprites[index].x = x;
+                map->sprites[index].y = y;
+            }
+            else if (tile != '#' && tile != '.' && tile != 'P')
+            {
+                error = "expected #, ., C or P";
                 break;
             }
             if (tile == 'P' && hasSpawn)

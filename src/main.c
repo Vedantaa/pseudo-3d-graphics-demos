@@ -15,6 +15,17 @@ int main(int argc, char **argv)
     InitWindow(1280, 720, "Visual Experiment");
     SetTargetFPS(60);
 
+    Texture2D cat = {0};
+    if (map.spriteCount)
+    {
+        cat = LoadTexture("assets/sprites/cat-eff.png");
+        if (!cat.id)
+        {
+            CloseWindow();
+            return 1;
+        }
+    }
+
     Player player = CreatePlayer();
     player.position = (Vector2){(map.spawnX + 0.5f) * TILE_SIZE,
                                 (map.spawnY + 0.5f) * TILE_SIZE};
@@ -24,13 +35,15 @@ int main(int argc, char **argv)
     {
         const float dt = GetFrameTime();
         pars = UpdateParameters(pars, dt);
+        pars.sky = AdvanceSky(pars.sky, dt);
 
         const PlayerInput input = ReadPlayerInput();
         player = UpdatePlayer(player, input, &map, pars.rotationSpeed, dt);
 
-        DrawFrame(&map, player, pars);
+        DrawFrame(&map, player, pars, cat);
     }
 
+    if (cat.id) UnloadTexture(cat);
     CloseWindow();
     return 0;
 }

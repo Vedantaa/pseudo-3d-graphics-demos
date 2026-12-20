@@ -5,6 +5,7 @@
 
 #define MAX_MAP_WIDTH 100
 #define MAX_MAP_HEIGHT 100
+#define MAX_SPRITES 128
 #define TILE_SIZE 64
 
 typedef enum
@@ -17,6 +18,8 @@ typedef struct
 {
     int width, height;
     int spawnX, spawnY;
+    int spriteCount;
+    struct { int x, y; } sprites[MAX_SPRITES];
     Tile tiles[MAX_MAP_HEIGHT][MAX_MAP_WIDTH];
 } Map;
 

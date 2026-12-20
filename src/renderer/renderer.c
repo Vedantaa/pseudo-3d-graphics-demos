@@ -1,4 +1,5 @@
 #include "renderer.h"
+#include "../sprite/sprite.h"
 #include "../raycaster/raycaster.h"
 #include "raylib.h"
 #include <math.h>
@@ -12,7 +13,7 @@ static Vector2 MapPoint(Vector2 point, float scale)
 
 Color CalculateWallColor(float depth)
 {
-    const float attenuation = 0.020f;
+    const float attenuation = 0.010f;
     const float brightness = 1.0f / (1.0f + attenuation * depth);
 
     const Color light = SKYBLUE;
@@ -46,7 +47,7 @@ static void DrawMap(const Map *map, int tileSize)
     }
 }
 
-static void Draw3DView(const Map *map, Player player, Parameters pars, float scale)
+static void Draw3DView(const Map *map, Player player, Parameters pars, float scale, Texture2D cat)
 {
     const int viewX = MAP_PANEL_SIZE;
     const int viewWidth = GetScreenWidth() - viewX;
@@ -55,9 +56,15 @@ static void Draw3DView(const Map *map, Player player, Parameters pars, float sca
     const float fov = pars.fov * DEG2RAD;
     const float projectionDistance = (viewWidth / 2.0f) / tanf(fov / 2.0f);
 
-    DrawRectangle(viewX, 0, viewWidth, viewHeight / 2, DARKBLUE);
+    const int skyHeight = viewHeight / 2;
+    for (int y = 0; y < skyHeight; y++)
+    {
+        float v = (y + 0.5f) / skyHeight;
+        DrawRectangle(viewX, y, viewWidth, 1, SkyColor(pars.sky, v));
+    }
     DrawRectangle(viewX, viewHeight / 2, viewWidth, viewHeight / 2, DARKGRAY);
 
+    float wallDepth[numRays];
     for (int i = 0; i < numRays; i++)
     {
         float offset = (i + 0.5f) * pars.stripWidth - viewWidth / 2.0f;
@@ -66,6 +73,7 @@ static void Draw3DView(const Map *map, Player player, Parameters pars, float sca
 
         // Show the ray on the top-down map.
         DrawLineV(MapPoint(player.position, scale), MapPoint(hit.position, scale), GREEN);
+        wallDepth[i] = INFINITY;
         if (!hit.hitWall)
         {
             continue;
@@ -74,31 +82,37 @@ static void Draw3DView(const Map *map, Player player, Parameters pars, float sca
 
         // Project perpendicular distance to avoid fisheye distortion.
         float depth = hit.distance * cosf(rayAngle - player.angle);
+        wallDepth[i] = depth;
         float wallHeight = TILE_SIZE * 4.0f * projectionDistance / fmaxf(depth, 0.01f);
         int wallX = viewX + i * pars.stripWidth;
         int wallY = (viewHeight - wallHeight) / 2;
         Color wallColor = CalculateWallColor(depth);
         DrawRectangle(wallX, wallY, pars.stripWidth, wallHeight, wallColor);
     }
+
+    Rectangle view = {viewX, 0, viewWidth, viewHeight};
+    DrawSprites(map, player, cat, view, projectionDistance, wallDepth, pars.stripWidth);
 }
 
 static void DrawParameters(Parameters pars)
 {
-    DrawText("PARAMETERS", 10, 530, 20, GOLD);
+    DrawText("VIEW", 10, 522, 20, GOLD);
+    DrawText(TextFormat("FOV %.1f [Up/Dn]", pars.fov), 10, 552, 18, WHITE);
+    DrawText(TextFormat("Turn %.2f [PgUp/Dn]", pars.rotationSpeed), 10, 578, 18, WHITE);
+    DrawText(TextFormat("Strip %d [Q/E]", pars.stripWidth), 10, 604, 18, WHITE);
+    DrawText("[R] Reset all", 10, 680, 18, LIGHTGRAY);
 
-    DrawText(TextFormat("FOV: %.1f", pars.fov),
-             10, 565, 20, WHITE);
-
-    DrawText(TextFormat("Rotation speed: %.2f [PgUp/PgDn]", pars.rotationSpeed),
-             10, 595, 20, WHITE);
-
-    DrawText(TextFormat("Strip width: %d", pars.stripWidth),
-             10, 625, 20, WHITE);
-
-    DrawText("[R] Reset", 10, 665, 20, GRAY);
+    Sky sky = pars.sky;
+    DrawText("SKY", 230, 522, 20, GOLD);
+    DrawText(TextFormat("[Z/X] Colour %.2f Hz", sky.colorHz), 230, 552, 18, WHITE);
+    DrawText(TextFormat("[C/V] Bands %.2f", sky.bands), 230, 578, 18, WHITE);
+    DrawText(TextFormat("[B/N] Amplitude %.2f", sky.amplitude), 230, 604, 18, WHITE);
+    DrawText(TextFormat("[F/G] Phase %.2f rad", sky.phaseOffset), 230, 630, 18, WHITE);
+    DrawText(TextFormat("[H/J] Pulse %.2f Hz", sky.pulseHz), 230, 656, 18, WHITE);
+    DrawText(TextFormat("[K/L] Depth %.2f", sky.pulseDepth), 230, 682, 18, WHITE);
 }
 
-void DrawFrame(const Map *map, Player player, Parameters pars)
+void DrawFrame(const Map *map, Player player, Parameters pars, Texture2D cat)
 {
     BeginDrawing();
     ClearBackground(BLACK);
@@ -106,7 +120,12 @@ void DrawFrame(const Map *map, Player player, Parameters pars)
     int tileSize = MAP_PANEL_SIZE / longest;
     float scale = (float)tileSize / TILE_SIZE;
     DrawMap(map, tileSize);
-    Draw3DView(map, player, pars, scale);
+    Draw3DView(map, player, pars, scale, cat);
+    for (int i = 0; i < map->spriteCount; i++)
+    {
+        Vector2 center = SpriteCenter(map, i);
+        DrawCircleV(MapPoint(center, scale), fmaxf(2, tileSize * 0.25f), GOLD);
+    }
     DrawCircleV(MapPoint(player.position, scale), fmaxf(2, PLAYER_RADIUS * scale), RED);
     DrawParameters(pars);
     DrawFPS(10, 10);

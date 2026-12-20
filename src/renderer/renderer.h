@@ -7,6 +7,6 @@
 #include "../player/player.h"
 
 Color CalculateWallColor(float depth);
-void DrawFrame(const Map *map, Player player, Parameters pars);
+void DrawFrame(const Map *map, Player player, Parameters pars, Texture2D cat);
 
 #endif
