@@ -1,56 +1,76 @@
-
-#include "raylib.h"
 #include "map.h"
+#include <stdio.h>
+#include <string.h>
 
-
-
-Map CreateMap(void)
+bool LoadMap(Map *map, const char *path)
 {
-    Map map = {
-        .tiles = {
-            {1,1,1,1,1,1,1,1},
-            {1,0,0,0,0,0,0,1},
-            {1,0,0,0,0,0,0,1},
-            {1,0,0,0,0,0,0,1},
-            {1,0,0,0,0,0,0,1},
-            {1,0,1,0,0,1,0,1},
-            {1,0,0,0,0,0,0,1},
-            {1,1,1,1,1,1,1,1}
-        }
-    };
+    FILE *file = fopen(path, "r");
+    if (!file)
+    {
+        perror(path);
+        return false;
+    }
 
-    return map;
+    *map = (Map){.spawnX = -1};
+    bool hasSpawn = false;
+    bool afterGrid = false;
+    char line[MAX_MAP_WIDTH + 3];
+    int row = 0;
+    const char *error = NULL;
+    while (fgets(line, sizeof line, file))
+    {
+        row++;
+        int width = (int)strcspn(line, "\r\n");
+        if (!width)
+        {
+            afterGrid = map->height > 0;
+            continue;
+        }
+        // Allow a bulleted legend after a blank line, as in lvl1.txt.
+        if (afterGrid && strncmp(line, "- ", 2) == 0)
+            continue;
+        if (afterGrid || width > MAX_MAP_WIDTH || map->height >= MAX_MAP_HEIGHT ||
+            (map->width && map->width != width))
+        {
+            error = "expected a rectangular grid up to 100x100";
+            break;
+        }
+
+        map->width = width;
+        int y = map->height++;
+        for (int x = 0; x < width; x++)
+        {
+            char tile = line[x];
+            if (tile != '#' && tile != '.' && tile != 'P')
+            {
+                error = "expected #, . or P";
+                break;
+            }
+            if (tile == 'P' && hasSpawn)
+            {
+                error = "multiple player spawns";
+                break;
+            }
+            map->tiles[y][x] = tile == '#' ? TILE_WALL : TILE_EMPTY;
+            if (tile == 'P' || (tile == '.' && map->spawnX < 0))
+            {
+                map->spawnX = x;
+                map->spawnY = y;
+                hasSpawn = tile == 'P';
+            }
+        }
+        if (error) break;
+    }
+    if (ferror(file)) error = "read failed";
+    fclose(file);
+    if (!error && map->spawnX < 0) error = "no open tile";
+    if (error) fprintf(stderr, "%s:%d: %s\n", path, row, error);
+    return !error;
 }
 
 Tile GetTile(const Map *map, int x, int y)
 {
-    if (x < 0 || x >= MAP_WIDTH ||
-        y < 0 || y >= MAP_HEIGHT)
-    {
+    if (x < 0 || x >= map->width || y < 0 || y >= map->height)
         return TILE_WALL;
-    }
-
     return map->tiles[y][x];
 }
-
-
-void DrawMap(const Map *map)
-{
-    for (int y = 0; y < MAP_HEIGHT; y++)
-    {
-        for (int x = 0; x < MAP_WIDTH; x++)
-        {
-            if (GetTile(map, x, y) == TILE_WALL)
-            {
-                DrawRectangle(
-                    x * TILE_SIZE,
-                    y * TILE_SIZE,
-                    TILE_SIZE - 1,
-                    TILE_SIZE - 1,
-                    GOLD
-                );
-            }
-        }
-    }
-}
-

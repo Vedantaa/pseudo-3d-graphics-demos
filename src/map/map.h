@@ -1,9 +1,10 @@
 
 #ifndef MAP_H
 #define MAP_H
+#include <stdbool.h>
 
-#define MAP_WIDTH 8
-#define MAP_HEIGHT 8
+#define MAX_MAP_WIDTH 100
+#define MAX_MAP_HEIGHT 100
 #define TILE_SIZE 64
 
 typedef enum
@@ -14,14 +15,15 @@ typedef enum
 
 typedef struct
 {
-    Tile tiles[MAP_HEIGHT][MAP_WIDTH];
+    int width, height;
+    int spawnX, spawnY;
+    Tile tiles[MAX_MAP_HEIGHT][MAX_MAP_WIDTH];
 } Map;
 
 
 //funcs
-Map CreateMap(void);
+bool LoadMap(Map *map, const char *path);
 Tile GetTile(const Map *map, int x, int y);
-void DrawMap(const Map *map);
 
 #endif
 

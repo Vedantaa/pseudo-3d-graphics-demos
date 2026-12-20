@@ -22,14 +22,6 @@ RayHit CastRay(const Map *map, Vector2 origin, float angle)
         int mapX = (int)floorf(position.x / TILE_SIZE);
         int mapY = (int)floorf(position.y / TILE_SIZE);
 
-        // Check map boundaries
-        if (mapX < 0 || mapX >= MAP_WIDTH ||
-            mapY < 0 || mapY >= MAP_HEIGHT)
-        {
-            break;
-        }
-
-        // Check wall collision
         hitWall = GetTile(map, mapX, mapY) == TILE_WALL;
     }
 

@@ -25,10 +25,10 @@ Parameters UpdateParameters(Parameters pars, float dt)
         pars.fov -= 30.0f * dt;
 
     // Rotation speed
-    if (IsKeyDown(KEY_W))
+    if (IsKeyDown(KEY_PAGE_UP))
         pars.rotationSpeed += 1.0f * dt;
 
-    if (IsKeyDown(KEY_S))
+    if (IsKeyDown(KEY_PAGE_DOWN))
         pars.rotationSpeed -= 1.0f * dt;
 
     // Strip width
@@ -54,21 +54,3 @@ Parameters UpdateParameters(Parameters pars, float dt)
 
     return pars;
 }
-
-// Parameter display
-
-void DrawParameters(Parameters pars)
-{
-    DrawText("PARAMETERS", 10, 530, 20, GOLD);
-
-    DrawText(TextFormat("FOV: %.1f", pars.fov),
-             10, 565, 20, WHITE);
-
-    DrawText(TextFormat("Rotation speed: %.2f", pars.rotationSpeed),
-             10, 595, 20, WHITE);
-
-    DrawText(TextFormat("Strip width: %d", pars.stripWidth),
-             10, 625, 20, WHITE);
-
-    DrawText("[R] Reset", 10, 665, 20, GRAY);
-};
