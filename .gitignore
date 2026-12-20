@@ -41,3 +41,5 @@ gmon.out
 *.tmp
 
 context.md
+
+/src/operations/target/

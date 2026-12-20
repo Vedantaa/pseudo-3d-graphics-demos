@@ -57,7 +57,7 @@ static void DrawSprites(const Map *map, Projection projection, Texture2D texture
     }
 }
 
-static void Draw3DView(const Map *map, Player player, Visuals visuals, float scale, Texture2D cat)
+static void Draw3DView(const Map *map, Player player, Composition composition, float scale, Texture2D cat)
 {
     const int viewX = MAP_PANEL_SIZE;
     const int viewWidth = GetScreenWidth() - viewX;
@@ -66,11 +66,11 @@ static void Draw3DView(const Map *map, Player player, Visuals visuals, float sca
         .view = {viewX, 0, viewWidth, viewHeight},
         .origin = player.position,
         .angle = player.angle,
-        .distance = ProjectionDistance(viewWidth, visuals.params.fov),
-        .stripWidth = visuals.params.stripWidth
+        .distance = ProjectionDistance(viewWidth, composition.params.fov),
+        .stripWidth = composition.params.stripWidth
     };
     const int numRays = viewWidth / projection.stripWidth;
-    const Sky sky = ComposeSky(visuals);
+    const Sky sky = ComposeSky(composition);
     const int skyHeight = viewHeight / 2;
     for (int y = 0; y < skyHeight; y++)
     {
@@ -118,7 +118,7 @@ static void DrawParameters(VisualParameters pars, float rotationSpeed)
     DrawText(TextFormat("[K/L] Depth %.2f", sky.pulseDepth), 230, 682, 18, WHITE);
 }
 
-void DrawFrame(const Map *map, Player player, Visuals visuals, Texture2D cat)
+void DrawFrame(const Map *map, Player player, Composition composition, Texture2D cat)
 {
     BeginDrawing();
     ClearBackground(BLACK);
@@ -126,14 +126,14 @@ void DrawFrame(const Map *map, Player player, Visuals visuals, Texture2D cat)
     int tileSize = MAP_PANEL_SIZE / longest;
     float scale = (float)tileSize / TILE_SIZE;
     DrawMap(map, tileSize);
-    Draw3DView(map, player, visuals, scale, cat);
+    Draw3DView(map, player, composition, scale, cat);
     for (int i = 0; i < map->spriteCount; i++)
     {
         Vector2 center = SpriteCenter(map, i);
         DrawCircleV(MapPoint(center, scale), fmaxf(2, tileSize * 0.25f), GOLD);
     }
     DrawCircleV(MapPoint(player.position, scale), fmaxf(2, PLAYER_RADIUS * scale), RED);
-    DrawParameters(visuals.params, player.movement.rotationSpeed);
+    DrawParameters(composition.params, player.movement.rotationSpeed);
     DrawFPS(10, 10);
     EndDrawing();
 }

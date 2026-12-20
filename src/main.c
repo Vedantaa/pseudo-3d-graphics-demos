@@ -5,7 +5,7 @@
 #include "sources/visual-params/visual-params.h"
 #include "player/player.h"
 #include "renderer/renderer.h"
-#include "visuals/visuals.h"
+#include "composition/composition.h"
 
 int main(int argc, char **argv)
 {
@@ -30,27 +30,27 @@ int main(int argc, char **argv)
     Player player = CreatePlayer();
     player.position = (Vector2){(map.spawnX + 0.5f) * TILE_SIZE,
                                 (map.spawnY + 0.5f) * TILE_SIZE};
-    Visuals visuals = CreateVisuals();
+    Composition composition = CreateComposition();
 
     while (!WindowShouldClose())
     {
         const float dt = GetFrameTime();
         if (IsKeyPressed(KEY_R))
         {
-            visuals = CreateVisuals();
+            composition = CreateComposition();
             player.movement = CreateMovementParameters();
         }
         else
         {
-            visuals.params = UpdateVisualParameters(visuals.params, dt);
+            composition.params = UpdateVisualParameters(composition.params, dt);
             player.movement = UpdateMovementParameters(player.movement, dt);
         }
 
-        visuals = AdvanceVisuals(visuals, dt);
+        composition = AdvanceComposition(composition, dt);
         const PlayerInput input = ReadPlayerInput();
         player = UpdatePlayer(player, input, &map, dt);
 
-        DrawFrame(&map, player, visuals, cat);
+        DrawFrame(&map, player, composition, cat);
     }
 
     if (cat.id) UnloadTexture(cat);

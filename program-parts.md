@@ -16,7 +16,7 @@ operations: things which operate on data for instance in the sprite module the d
 
 Proposed scr structure 
 
-Base: player, visuals, renderer
+Base: player, composition, renderer
 
     operations: raycaster, sky, sprite, projection, signals
     

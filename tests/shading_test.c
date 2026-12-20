@@ -1,4 +1,4 @@
-#include "../src/visuals/visuals.h"
+#include "../src/composition/composition.h"
 #include <assert.h>
 
 int main(void)

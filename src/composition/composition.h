@@ -1,5 +1,5 @@
-#ifndef VISUALS_H
-#define VISUALS_H
+#ifndef COMPOSITION_H
+#define COMPOSITION_H
 
 #include "raylib.h"
 #include "../operations/sky/sky.h"
@@ -9,11 +9,11 @@ typedef struct
 {
     VisualParameters params;
     float colorPhase, pulsePhase;
-} Visuals;
+} Composition;
 
-Visuals CreateVisuals(void);
-Visuals AdvanceVisuals(Visuals visuals, float dt);
-Sky ComposeSky(Visuals visuals);
+Composition CreateComposition(void);
+Composition AdvanceComposition(Composition composition, float dt);
+Sky ComposeSky(Composition composition);
 Color CalculateWallColor(float depth);
 
 #endif

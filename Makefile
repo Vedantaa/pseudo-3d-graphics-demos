@@ -1,12 +1,13 @@
 CC = gcc
 CFLAGS = -Wall -Wextra -std=c99 -g
-LIBS = -lraylib -lGL -lm -lpthread -ldl -lrt -lX11
+OPS = build/cargo/release/liboperations.a
+LIBS = $(OPS) -lraylib -lGL -lm -lpthread -ldl -lrt -lX11
 
-SRC = $(wildcard src/*.c src/*/*.c src/sources/*/*.c src/operations/*/*.c)
+SRC = $(wildcard src/*.c src/*/*.c src/sources/*/*.c)
 TARGET = build/demo
 
-.PHONY: all run clean test
-all:
+.PHONY: all run clean test operations
+all: operations
 	mkdir -p build
 	$(CC) $(CFLAGS) $(SRC) -o $(TARGET) $(LIBS)
 
@@ -17,17 +18,20 @@ clean:
 	rm -rf build
 
 MAP = src/sources/map/map.c
-VISUALS = src/visuals/visuals.c src/sources/visual-params/visual-params.c src/operations/signals/signals.c
+COMPOSITION = src/composition/composition.c src/sources/visual-params/visual-params.c
 
-test:
+test: operations
 	mkdir -p build
 	$(CC) $(CFLAGS) tests/player_test.c src/player/player.c src/sources/mov-params/mov-params.c $(MAP) -o build/player_test $(LIBS)
 	./build/player_test
-	$(CC) $(CFLAGS) tests/shading_test.c $(VISUALS) -o build/shading_test $(LIBS)
+	$(CC) $(CFLAGS) tests/shading_test.c $(COMPOSITION) -o build/shading_test $(LIBS)
 	./build/shading_test
-	$(CC) $(CFLAGS) tests/sprite_test.c src/operations/sprite/sprite.c $(MAP) -o build/sprite_test $(LIBS)
+	$(CC) $(CFLAGS) tests/sprite_test.c $(MAP) -o build/sprite_test $(LIBS)
 	./build/sprite_test
-	$(CC) $(CFLAGS) tests/sky_test.c $(VISUALS) src/operations/sky/sky.c -o build/sky_test $(LIBS)
+	$(CC) $(CFLAGS) tests/sky_test.c $(COMPOSITION) -o build/sky_test $(LIBS)
 	./build/sky_test
-	$(CC) $(CFLAGS) tests/projection_test.c src/operations/projection/projection.c src/operations/raycaster/raycaster.c $(MAP) -o build/projection_test -lm
+	$(CC) $(CFLAGS) tests/projection_test.c $(MAP) -o build/projection_test $(LIBS)
 	./build/projection_test
+
+operations:
+	cargo build --release --manifest-path src/operations/Cargo.toml --target-dir build/cargo

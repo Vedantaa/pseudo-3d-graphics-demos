@@ -82,11 +82,11 @@ A small state value could hold the player and current visual parameters. The map
 typedef struct
 {
     Player player;
-    Visuals visuals;
+    Composition composition;
 } State;
 ```
 
-The [visuals module](src/visuals/visuals.c) is a working example. `AdvanceVisuals(visuals, dt)` receives a copy, advances its phases and returns the new value. The caller decides when to replace the old state.
+The [composition module](src/composition/composition.c) is a working example. `AdvanceComposition(composition, dt)` receives a copy, advances its phases and returns the new value. The caller decides when to replace the old state.
 
 Keeping the previous player position available for one update also lets the artwork measure what happened after collision detection. For replay, record the initial state, map, input and frame times. That makes a particular walk through the artwork easier to reproduce.
 
@@ -117,7 +117,7 @@ float WallRipple(Vector2 before, Vector2 after, float dt, float phase)
 
 At rest, the peak displacement is 0.2% of the texture width. At the current sprint speed of 300 units per second, it reaches 2%. Pressing forward into a wall leaves only the gentle breathing motion. Sliding along the wall still produces ripples.
 
-The visuals module could calculate this value once per frame using `visuals.pulsePhase`. A fragment shader could apply it to each pixel. Reusing the accumulated phase keeps the motion continuous when the frequency changes.
+The composition module could calculate this value once per frame using `composition.pulsePhase`. A fragment shader could apply it to each pixel. Reusing the accumulated phase keeps the motion continuous when the frequency changes.
 
 **Trade-off.** Sharing a signal makes coordination easy. Too many effects moving in perfect synchrony can make the scene feel mechanical. Try a phase offset before adding another oscillator. Ordinary C functions are enough to explore this idea without a reactive programming framework.
 
@@ -148,4 +148,4 @@ Keep the current folders and try one shared signal before reorganizing the progr
 3. Inspect the value while standing, walking, sprinting and pushing against a wall.
 4. Once wall texture coordinates are available, send the value to a shader and compare the same four situations visually.
 
-If several effects start sharing these calculations, collect them in `visuals.c`. Keep adjustable values in `visual-params` and drawing in `renderer`. That gives the project one place to read the artistic relationships while keeping the mathematics visible.
+If several effects start sharing these calculations, collect them in `composition.c`. Keep adjustable values in `visual-params` and drawing in `renderer`. That gives the project one place to read the artistic relationships while keeping the mathematics visible.
