@@ -1,9 +1,11 @@
 //! C owns all state. Exported functions borrow it only for the duration of a call.
+mod jump;
 mod projection;
 mod raycaster;
 mod signals;
 mod sky;
 mod sprite;
+mod terrain;
 
 use std::ffi::c_int;
 
@@ -21,6 +23,15 @@ struct Rectangle {
     y: f32,
     width: f32,
     height: f32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, PartialEq)]
+pub struct Color {
+    r: u8,
+    g: u8,
+    b: u8,
+    a: u8,
 }
 
 // Mirror sources/map/map.h. Tile is a C enum with the default GCC layout.
@@ -42,4 +53,5 @@ struct Map {
     sprite_count: c_int,
     sprites: [Cell; MAX_SPRITES],
     tiles: [[c_int; 100]; 100],
+    ground: [[i8; 100]; 100],
 }

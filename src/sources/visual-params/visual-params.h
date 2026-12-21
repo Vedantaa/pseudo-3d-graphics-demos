@@ -1,14 +1,8 @@
 #ifndef VISUAL_PARAMS_H
 #define VISUAL_PARAMS_H
 #include <stdbool.h>
-
-typedef struct
-{
-    float colorHz, pulseHz;
-    float bands;                   // Colour cycles from zenith to horizon
-    float amplitude, pulseDepth;   // Fractions from 0 to 1
-    float phaseOffset;             // Radians
-} SkyParameters;
+#include "../../operations/terrain/texture.h"
+#include "../../operations/sky/sky.h"
 
 typedef struct
 {
@@ -24,6 +18,8 @@ typedef struct
     int stripWidth;
     WallParameters wall;
     SkyParameters sky;
+    GroundParameters ground;
+    bool editGround;
 } VisualParameters;
 
 VisualParameters CreateVisualParameters(void);

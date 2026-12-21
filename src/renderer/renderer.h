@@ -8,8 +8,9 @@
 
 typedef struct
 {
-    Texture2D cat, wall;
-    Shader wallShader;
+    Texture2D cat, wall, sky;
+    Shader wallShader, groundShader;
+    int cameraLoc, groundLoc;
     int enabledLoc, distortionLoc, wavesLoc, solarisationLoc;
 } RenderAssets;
 

@@ -2,12 +2,14 @@ use crate::{Rectangle, Vector2};
 use std::ffi::c_int;
 
 #[repr(C)]
+#[derive(Clone, Copy)]
 pub struct Projection {
     pub view: Rectangle,
     pub origin: Vector2,
     pub angle: f32,
     pub distance: f32,
     pub strip_width: c_int,
+    pub elevation: f32,
 }
 
 #[unsafe(export_name = "ProjectionDistance")]
@@ -32,7 +34,41 @@ pub extern "C" fn project_height(height: f32, distance: f32, depth: f32) -> f32 
     height * distance / depth.max(0.01)
 }
 
-// The eye stays halfway up a standard wall. Extra stories grow upward.
+impl Projection {
+    pub fn eye(&self) -> f32 {
+        2.0 * crate::TILE_SIZE + self.elevation
+    }
+
+    pub fn row(&self, elevation: f32, depth: f32) -> f32 {
+        let horizon = self.view.y + self.view.height * 0.5;
+        (horizon + project_height(self.eye() - elevation, self.distance, depth)).round()
+    }
+}
+
+// Encode ray slope and inverse depth in the source rectangle for ground.fs.
+// A zero projection scale marks water and solid riser spans.
+#[unsafe(export_name = "GroundSource")]
+pub extern "C" fn ground_source(
+    p: Projection,
+    strip: c_int,
+    destination: Rectangle,
+    projection_scale: f32,
+) -> Rectangle {
+    if projection_scale <= 0.0 {
+        return Rectangle::default();
+    }
+    let x = p.view.x + (strip * p.strip_width) as f32;
+    let horizon = p.view.y + p.view.height * 0.5;
+    let left = (x - p.view.x - p.view.width * 0.5) / p.distance;
+    let width = p.strip_width as f32 / p.distance;
+    Rectangle {
+        x: left,
+        y: (destination.y - horizon) / projection_scale,
+        width,
+        height: destination.height / projection_scale,
+    }
+}
+
 #[unsafe(export_name = "ProjectWall")]
 pub extern "C" fn project_wall(
     p: Projection,
@@ -41,12 +77,9 @@ pub extern "C" fn project_wall(
     depth: f32,
     clip_bottom: f32,
 ) -> Rectangle {
-    let horizon = p.view.y + p.view.height * 0.5;
-    let unit = project_height(crate::TILE_SIZE * 4.0, p.distance, depth);
-    let top = (horizon - (height as f32 - 0.5) * unit)
-        .round()
-        .max(p.view.y);
-    let bottom = (horizon + unit * 0.5).round().min(clip_bottom);
+    let roof = height as f32 * crate::TILE_SIZE * 4.0;
+    let top = p.row(roof, depth).max(p.view.y);
+    let bottom = p.row(0.0, depth).min(clip_bottom);
     Rectangle {
         x: p.view.x + (strip * p.strip_width) as f32,
         y: top,
@@ -55,7 +88,7 @@ pub extern "C" fn project_wall(
     }
 }
 
-// Anchor the repeat at eye level so clipping never rescales the stones.
+// Keep texture and shadow coordinates fixed in the world as the camera rises.
 #[unsafe(export_name = "WallSource")]
 pub extern "C" fn wall_source(
     p: Projection,
@@ -69,7 +102,7 @@ pub extern "C" fn wall_source(
     let scale = height as f32 / project_height(crate::TILE_SIZE, p.distance, depth);
     Rectangle {
         x: (u * width as f32).floor(),
-        y: (wall.y - horizon) * scale,
+        y: (wall.y - horizon) * scale - p.elevation * height as f32 / crate::TILE_SIZE,
         width: 1.0,
         height: wall.height * scale,
     }

@@ -33,5 +33,10 @@ int main(void)
         strips++;
     }
     assert(strips == 1);
+
+    // Climbing moves the sprite down on screen without changing its size.
+    view.elevation = 10;
+    assert(ProjectSprites(&map, view, imageSize, visible) == 1);
+    assert(visible[0].bounds.y == 21 && visible[0].bounds.height == 32);
     return 0;
 }

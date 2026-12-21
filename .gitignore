@@ -42,5 +42,10 @@ gmon.out
 
 context.md
 /context-modularity.md
+/context-reviewer.md
 
 /src/operations/target/
+
+# Local Codex agents and workflow
+/.codex/agents/
+/AGENTS.md

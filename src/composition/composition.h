@@ -8,11 +8,13 @@
 typedef struct
 {
     VisualParameters params;
-    float colorPhase, pulsePhase;
+    float colorPhase, pulsePhase, waterPhase;
+    float groundDrift, skyDrift, heading;
+    uint32_t skySeed;
 } Composition;
 
 Composition CreateComposition(void);
-Composition AdvanceComposition(Composition composition, float dt);
+Composition AdvanceComposition(Composition composition, float dt, float distance, float heading);
 Sky ComposeSky(Composition composition);
 Color CalculateWallColor(float depth);
 

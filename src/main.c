@@ -1,4 +1,5 @@
 #include "raylib.h"
+#include <math.h>
 
 #include "sources/map/map.h"
 #include "sources/mov-params/mov-params.h"
@@ -10,7 +11,7 @@
 int main(int argc, char **argv)
 {
     Map map;
-    if (!LoadMap(&map, argc > 1 ? argv[1] : "level-maps/skyline.txt"))
+    if (!LoadMap(&map, argc > 1 ? argv[1] : "level-maps/terraces.txt"))
         return 1;
 
     InitWindow(1280, 720, "Visual Experiment");
@@ -42,10 +43,12 @@ int main(int argc, char **argv)
             player.movement = UpdateMovementParameters(player.movement, dt);
         }
 
-        composition = AdvanceComposition(composition, dt);
+        const Vector2 before = player.position;
         const PlayerInput input = ReadPlayerInput();
         player = UpdatePlayer(player, input, &map, dt);
 
+        float distance = hypotf(player.position.x - before.x, player.position.y - before.y);
+        composition = AdvanceComposition(composition, dt, distance, player.angle);
         DrawFrame(&map, player, composition, assets);
     }
 

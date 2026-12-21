@@ -24,6 +24,8 @@ test: operations
 	mkdir -p build
 	$(CC) $(CFLAGS) tests/player_test.c src/player/player.c src/sources/mov-params/mov-params.c $(MAP) -o build/player_test $(LIBS)
 	./build/player_test
+	$(CC) $(CFLAGS) tests/jump_test.c src/player/player.c src/sources/mov-params/mov-params.c $(MAP) -o build/jump_test $(LIBS)
+	./build/jump_test
 	$(CC) $(CFLAGS) tests/shading_test.c $(COMPOSITION) -o build/shading_test $(LIBS)
 	./build/shading_test
 	$(CC) $(CFLAGS) tests/sprite_test.c $(MAP) -o build/sprite_test $(LIBS)
@@ -32,6 +34,8 @@ test: operations
 	./build/sky_test
 	$(CC) $(CFLAGS) tests/projection_test.c $(MAP) -o build/projection_test $(LIBS)
 	./build/projection_test
+	$(CC) $(CFLAGS) tests/terrain_test.c src/player/player.c src/sources/mov-params/mov-params.c $(MAP) -o build/terrain_test $(LIBS)
+	./build/terrain_test
 
 operations:
 	cargo build --release --manifest-path src/operations/Cargo.toml --target-dir build/cargo

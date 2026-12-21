@@ -2,6 +2,7 @@
 #ifndef MAP_H
 #define MAP_H
 #include <stdbool.h>
+#include <stdint.h>
 
 #define MAX_MAP_WIDTH 100
 #define MAX_MAP_HEIGHT 100
@@ -22,6 +23,7 @@ typedef struct
     int spriteCount;
     struct { int x, y; } sprites[MAX_SPRITES];
     Tile tiles[MAX_MAP_HEIGHT][MAX_MAP_WIDTH];
+    int8_t ground[MAX_MAP_HEIGHT][MAX_MAP_WIDTH]; // -1 water, 0 flat, 1..8 steps
 } Map;
 
 

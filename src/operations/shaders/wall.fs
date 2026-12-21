@@ -55,7 +55,7 @@ void main()
     vec3 stone = texture(texture0, uv).rgb;
     vec3 surface = effectsEnabled ? wallInk(stone, fragColor.rgb, solarisation) : stone;
 
-    // WallSource anchors v = 0 at eye level. Shadows use undistorted tile coordinates.
+    // WallSource anchors v = 0 two tiles above the base. Shadows use undistorted tile coordinates.
     float elevation = 2.0 - fragTexCoord.y;
     float shadowTop = fragColor.a * 36.0; // 9 standard walls, each 4 tiles high
     finalColor = vec4(applyShadow(surface, elevation, shadowTop), 1.0);

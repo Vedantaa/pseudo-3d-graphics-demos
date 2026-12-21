@@ -52,7 +52,7 @@ pub extern "C" fn project_sprites(
         let width = height * image.x / image.y;
         let bounds = Rectangle {
             x: x - width / 2.0,
-            y: view.y + (view.height - height) / 2.0,
+            y: view.y + (view.height - height) / 2.0 + p.elevation * scale,
             width,
             height,
         };

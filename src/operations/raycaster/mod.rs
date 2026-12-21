@@ -59,8 +59,24 @@ pub struct RayLayers {
     count: i32,
 }
 
+impl RayLayers {
+    pub fn nearest_distance(&self) -> Option<f32> {
+        (self.count > 0).then(|| self.hits[0].distance)
+    }
+}
+
 #[unsafe(export_name = "CastRayLayers")]
 pub extern "C" fn cast_ray_layers(map: &Map, origin: Vector2, angle: f32) -> RayLayers {
+    trace(map, origin, angle, |_, _, _| {})
+}
+
+// Visit open cells up to the nearest wall, then continue for taller roofs.
+pub fn trace(
+    map: &Map,
+    origin: Vector2,
+    angle: f32,
+    mut ground: impl FnMut(i8, f32, f32),
+) -> RayLayers {
     let mut layers = RayLayers {
         hits: [RayHit {
             position: origin,
@@ -83,6 +99,10 @@ pub extern "C" fn cast_ray_layers(map: &Map, origin: Vector2, angle: f32) -> Ray
         } else {
             map.tiles[y.cell as usize][x.cell as usize]
         };
+        if tallest == 0 && height == 0 {
+            let level = map.ground[y.cell as usize][x.cell as usize];
+            ground(level, distance as f32, x.next.min(y.next) as f32);
+        }
         // A farther wall of equal or lesser height is always hidden.
         if height > tallest {
             let i = layers.count as usize;

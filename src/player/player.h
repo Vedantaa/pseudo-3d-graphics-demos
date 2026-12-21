@@ -2,6 +2,7 @@
 #define PLAYER_H
 
 #include "raylib.h"
+#include "../operations/jump/jump.h"
 #include "../sources/map/map.h"
 #include "../sources/mov-params/mov-params.h"
 
@@ -11,6 +12,8 @@ typedef struct
 {
     Vector2 position;
     float angle;
+    float elevation; // Camera offset in world units
+    JumpState jump;
     MovementParameters movement;
 } Player;
 
@@ -20,6 +23,7 @@ typedef struct
     float strafe;
     float turn;
     bool sprint;
+    bool jump; // Pressed this frame
 } PlayerInput;
 
 // Functions

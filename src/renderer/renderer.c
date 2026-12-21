@@ -1,4 +1,5 @@
 #include "renderer.h"
+#include "../operations/terrain/terrain.h"
 #include "rlgl.h"
 #include "../operations/projection/projection.h"
 #include "../operations/raycaster/raycaster.h"
@@ -14,6 +15,9 @@ void UnloadRenderAssets(RenderAssets assets)
 {
     if (assets.wallShader.id && assets.wallShader.id != rlGetShaderIdDefault())
         UnloadShader(assets.wallShader);
+    if (assets.groundShader.id && assets.groundShader.id != rlGetShaderIdDefault())
+        UnloadShader(assets.groundShader);
+    if (assets.sky.id) UnloadTexture(assets.sky);
     if (assets.wall.id) UnloadTexture(assets.wall);
     if (assets.cat.id) UnloadTexture(assets.cat);
 }
@@ -48,6 +52,27 @@ bool LoadRenderAssets(RenderAssets *assets, bool hasSprites)
     a.distortionLoc = GetShaderLocation(a.wallShader, "distortion");
     a.wavesLoc = GetShaderLocation(a.wallShader, "waves");
     a.solarisationLoc = GetShaderLocation(a.wallShader, "solarisation");
+    path = "src/operations/shaders/ground.fs";
+    a.groundShader = LoadShader(NULL, path);
+    if (!IsShaderValid(a.groundShader) || a.groundShader.id == rlGetShaderIdDefault())
+    {
+        TraceLog(LOG_ERROR, "Could not load %s", path);
+        UnloadRenderAssets(a);
+        return false;
+    }
+    a.cameraLoc = GetShaderLocation(a.groundShader, "camera");
+    a.groundLoc = GetShaderLocation(a.groundShader, "ground");
+
+    // The soft cloud field needs fewer samples than the foreground.
+    Image sky = GenImageColor(192, 90, BLACK);
+    a.sky = LoadTextureFromImage(sky);
+    UnloadImage(sky);
+    if (!a.sky.id)
+    {
+        UnloadRenderAssets(a);
+        return false;
+    }
+    SetTextureFilter(a.sky, TEXTURE_FILTER_BILINEAR);
     *assets = a;
     return true;
 }
@@ -75,7 +100,10 @@ static void DrawMap(const Map *map, int tileSize)
         for (int x = 0; x < map->width; x++)
         {
             Tile tile = GetTile(map, x, y);
-            if (tile != TILE_EMPTY)
+            if (map->ground[y][x])
+                DrawRectangle(x * tileSize, y * tileSize, tileSize - 1, tileSize - 1,
+                              GroundColor(map->ground[y][x]));
+            else if (tile != TILE_EMPTY)
             {
                 DrawRectangle(
                     x * tileSize,
@@ -113,6 +141,83 @@ static void DrawSprites(const Map *map, Projection projection, Texture2D texture
     }
 }
 
+static void DrawSky(Sky sky, Texture2D texture, Rectangle view)
+{
+    Color pixels[texture.height * texture.width];
+    for (int y = 0; y < texture.height; y++)
+    {
+        float v = (y + 0.5f) / texture.height;
+        for (int x = 0; x < texture.width; x++)
+            pixels[y * texture.width + x] = SkyColor(sky, (x + 0.5f) / texture.width, v);
+    }
+    UpdateTexture(texture, pixels);
+    Rectangle source = {0, 0, texture.width, texture.height};
+    view.height *= 0.5f;
+    DrawTexturePro(texture, source, view, (Vector2){0}, 0, WHITE);
+}
+
+static void BeginGroundShader(RenderAssets assets, Projection view, Composition composition)
+{
+    GroundParameters ground = composition.params.ground;
+    float camera[] = {view.origin.x / TILE_SIZE, view.origin.y / TILE_SIZE,
+                      cosf(view.angle), sinf(view.angle)};
+    float settings[] = {ground.scale, ground.contrast, composition.groundDrift};
+    SetShaderValue(assets.groundShader, assets.cameraLoc, camera, SHADER_UNIFORM_VEC4);
+    SetShaderValue(assets.groundShader, assets.groundLoc, settings, SHADER_UNIFORM_VEC3);
+    BeginShaderMode(assets.groundShader);
+}
+
+static int DrawGround(const Map *map, Projection view, int strip, float angle,
+                      float phase, RayLayers *walls)
+{
+    GroundSpan spans[(int)view.view.height];
+    int count = CastViewRay(map, view, angle, phase, walls, spans);
+    int bottom = view.view.y + view.view.height;
+    int x = view.view.x + strip * view.stripWidth;
+    // Use the unit texture to pass ray slope and inverse depth to ground.fs.
+    Texture2D unit = {.id = rlGetTextureIdDefault(), .width = 1, .height = 1};
+    for (int j = 0; j < count; j++)
+    {
+        Rectangle dest = {x, spans[j].top, view.stripWidth, bottom - spans[j].top};
+        Rectangle uv = GroundSource(view, strip, dest, spans[j].projectionScale);
+        DrawTexturePro(unit, uv, dest, (Vector2){0}, 0, spans[j].color);
+        bottom = spans[j].top;
+    }
+    return bottom;
+}
+
+typedef struct
+{
+    float angle;
+    int groundClipRow;
+    RayLayers layers;
+} ViewColumn;
+
+static void DrawWallColumn(const Map *map, Projection projection, int strip,
+                           const ViewColumn *column, RenderAssets assets,
+                           float *wallDepth)
+{
+    float clipBottom = column->groundClipRow;
+    for (int j = 0; j < column->layers.count && clipBottom > 0; j++)
+    {
+        const RayHit *hit = &column->layers.hits[j];
+        float depth = PerpendicularDepth(hit->distance, column->angle, projection.angle);
+        if (j == 0) *wallDepth = depth;
+        Rectangle wall = ProjectWall(projection, strip, hit->height, depth, clipBottom);
+        if (wall.height > 0)
+        {
+            Rectangle source = WallSource(projection, wall, depth, hit->u,
+                                          assets.wall.width, assets.wall.height);
+            Color tint = CalculateWallColor(depth);
+            // Opaque walls use vertex alpha to send a shadow height per strip.
+            float shadow = WallShadowHeight(map, hit->position);
+            tint.a = (unsigned char)roundf(255 * shadow / (4 * TILE_MAX_HEIGHT));
+            DrawTexturePro(assets.wall, source, wall, (Vector2){0}, 0, tint);
+            clipBottom = wall.y;
+        }
+    }
+}
+
 static void Draw3DView(const Map *map, Player player, Composition composition, float scale, RenderAssets assets)
 {
     const int viewX = MAP_PANEL_SIZE;
@@ -122,47 +227,29 @@ static void Draw3DView(const Map *map, Player player, Composition composition, f
         .view = {viewX, 0, viewWidth, viewHeight},
         .origin = player.position,
         .angle = player.angle,
+        .elevation = player.elevation,
         .distance = ProjectionDistance(viewWidth, composition.params.fov),
         .stripWidth = composition.params.stripWidth
     };
     const int numRays = viewWidth / projection.stripWidth;
-    const Sky sky = ComposeSky(composition);
-    const int skyHeight = viewHeight / 2;
-    for (int y = 0; y < skyHeight; y++)
-    {
-        float v = (y + 0.5f) / skyHeight;
-        DrawRectangle(viewX, y, viewWidth, 1, SkyColor(sky, v));
-    }
-    DrawRectangle(viewX, viewHeight / 2, viewWidth, viewHeight / 2, DARKGRAY);
+    DrawSky(ComposeSky(composition), assets.sky, projection.view);
 
+    BeginGroundShader(assets, projection, composition);
     float wallDepth[numRays];
     Vector2 endpoints[numRays];
-    BeginWallShader(assets, composition.params.wall);
+    ViewColumn columns[numRays];
     for (int i = 0; i < numRays; i++)
     {
-        float rayAngle = RayAngle(projection, i);
-        RayLayers layers = CastRayLayers(map, projection.origin, rayAngle);
-        endpoints[i] = MapPoint(layers.hits[0].position, scale);
-
-        float clipBottom = viewHeight;
-        for (int j = 0; j < layers.count && clipBottom > 0; j++)
-        {
-            float depth = PerpendicularDepth(layers.hits[j].distance, rayAngle, projection.angle);
-            if (j == 0) wallDepth[i] = depth;
-            Rectangle wall = ProjectWall(projection, i, layers.hits[j].height, depth, clipBottom);
-            if (wall.height > 0)
-            {
-                Rectangle source = WallSource(projection, wall, depth, layers.hits[j].u,
-                                              assets.wall.width, assets.wall.height);
-                Color tint = CalculateWallColor(depth);
-                // Opaque walls use vertex alpha to send a shadow height per strip.
-                float shadow = WallShadowHeight(map, layers.hits[j].position);
-                tint.a = (unsigned char)roundf(255 * shadow / (4 * TILE_MAX_HEIGHT));
-                DrawTexturePro(assets.wall, source, wall, (Vector2){0}, 0, tint);
-                clipBottom = wall.y;
-            }
-        }
+        columns[i].angle = RayAngle(projection, i);
+        columns[i].groundClipRow = DrawGround(map, projection, i, columns[i].angle,
+                                              composition.waterPhase, &columns[i].layers);
+        endpoints[i] = MapPoint(columns[i].layers.hits[0].position, scale);
     }
+
+    EndShaderMode();
+    BeginWallShader(assets, composition.params.wall);
+    for (int i = 0; i < numRays; i++)
+        DrawWallColumn(map, projection, i, &columns[i], assets, &wallDepth[i]);
 
     EndShaderMode();
 
@@ -182,11 +269,22 @@ static void DrawParameters(VisualParameters pars, float rotationSpeed)
     DrawText(TextFormat("Turn %.2f [PgUp/Dn]", rotationSpeed), 10, 578, 18, WHITE);
     DrawText(TextFormat("Strip %d [Q/E]", pars.stripWidth), 10, 604, 18, WHITE);
     DrawText(TextFormat("[T] Wall FX %s", pars.wall.enabled ? "on" : "off"), 10, 630, 18, WHITE);
+    DrawText("[Space] Jump", 10, 656, 18, WHITE);
     DrawText("[R] Reset all", 10, 680, 18, LIGHTGRAY);
 
+    if (pars.editGround)
+    {
+        GroundParameters ground = pars.ground;
+        DrawText("GROUND  [Tab] Sky", 230, 522, 20, GOLD);
+        DrawText(TextFormat("[Z/X] Scale %.2f", ground.scale), 230, 552, 18, WHITE);
+        DrawText(TextFormat("[C/V] Contrast %.2f", ground.contrast), 230, 578, 18, WHITE);
+        DrawText(TextFormat("[B/N] Speed %.2f", ground.speed), 230, 604, 18, WHITE);
+        DrawText(TextFormat("[F/G] Movement %.2f", ground.response), 230, 630, 18, WHITE);
+        return;
+    }
     SkyParameters sky = pars.sky;
-    DrawText("SKY", 230, 522, 20, GOLD);
-    DrawText(TextFormat("[Z/X] Colour %.2f Hz", sky.colorHz), 230, 552, 18, WHITE);
+    DrawText("SKY  [Tab] Ground", 230, 522, 20, GOLD);
+    DrawText(TextFormat("[Z/X] Drift %.2f Hz", sky.colorHz), 230, 552, 18, WHITE);
     DrawText(TextFormat("[C/V] Bands %.2f", sky.bands), 230, 578, 18, WHITE);
     DrawText(TextFormat("[B/N] Amplitude %.2f", sky.amplitude), 230, 604, 18, WHITE);
     DrawText(TextFormat("[F/G] Phase %.2f rad", sky.phaseOffset), 230, 630, 18, WHITE);

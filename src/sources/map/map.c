@@ -46,6 +46,11 @@ bool LoadMap(Map *map, const char *path)
                 map->tiles[y][x] = (Tile)(tile - '0');
                 continue;
             }
+            if (tile == '~' || (tile >= 'a' && tile <= 'h'))
+            {
+                map->ground[y][x] = tile == '~' ? -1 : tile - 'a' + 1;
+                continue;
+            }
             if (tile == 'C')
             {
                 if (map->spriteCount == MAX_SPRITES)
@@ -59,7 +64,7 @@ bool LoadMap(Map *map, const char *path)
             }
             else if (tile != '#' && tile != '.' && tile != 'P')
             {
-                error = "expected #, 1-9, ., C or P";
+                error = "expected #, 1-9, ., a-h, ~, C or P";
                 break;
             }
             if (tile == 'P' && hasSpawn)
