@@ -2,6 +2,10 @@ Making raycasted visual demos
 
 Now with digital differential analyzer raycasting
 
+
+
+![Terrain demo screenshot](readme-images/example.png)
+
 ## Walk the terraces
 
 Run `make run` and hold **W** to cross a shallow puddle, climb eight steps,
