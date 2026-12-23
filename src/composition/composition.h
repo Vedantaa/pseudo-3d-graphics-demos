@@ -11,6 +11,7 @@ typedef struct
     float colorPhase, pulsePhase, waterPhase;
     float groundDrift, skyDrift, heading;
     uint32_t skySeed;
+    double rippleTime;
 } Composition;
 
 Composition CreateComposition(uint32_t skySeed);

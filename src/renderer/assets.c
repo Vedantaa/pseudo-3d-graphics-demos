@@ -12,6 +12,7 @@ void UnloadRenderAssets(RenderAssets assets)
         UnloadShader(assets.wallShader);
     if (assets.groundShader.id && assets.groundShader.id != rlGetShaderIdDefault())
         UnloadShader(assets.groundShader);
+    if (assets.rippleSky.id) UnloadTexture(assets.rippleSky);
     if (assets.sky.id) UnloadTexture(assets.sky);
     if (assets.wall.id) UnloadTexture(assets.wall);
     if (assets.cat.id) UnloadTexture(assets.cat);
@@ -43,6 +44,15 @@ static Shader LoadTunedShader(const char *path, const char *paramsPath)
     if (params) UnloadFileText(params);
     if (code) UnloadFileText(code);
     return shader;
+}
+
+static Texture2D LoadSkyTexture(int width, int height, TextureFilter filter)
+{
+    Image image = GenImageColor(width, height, BLACK);
+    Texture2D texture = LoadTextureFromImage(image);
+    UnloadImage(image);
+    if (texture.id) SetTextureFilter(texture, filter);
+    return texture;
 }
 
 bool LoadRenderAssets(RenderAssets *assets, bool hasSprites)
@@ -90,16 +100,13 @@ bool LoadRenderAssets(RenderAssets *assets, bool hasSprites)
     a.cameraLoc = GetShaderLocation(a.groundShader, "camera");
     a.groundLoc = GetShaderLocation(a.groundShader, "ground");
 
-    // The soft cloud field needs fewer samples than the foreground.
-    Image sky = GenImageColor(SKY_TEXTURE_WIDTH, SKY_TEXTURE_HEIGHT, BLACK);
-    a.sky = LoadTextureFromImage(sky);
-    UnloadImage(sky);
-    if (!a.sky.id)
+    a.sky = LoadSkyTexture(SKY_TEXTURE_WIDTH, SKY_TEXTURE_HEIGHT, TEXTURE_FILTER_BILINEAR);
+    a.rippleSky = LoadSkyTexture(RIPPLE_TEXTURE_WIDTH, RIPPLE_TEXTURE_HEIGHT, TEXTURE_FILTER_POINT);
+    if (!a.sky.id || !a.rippleSky.id)
     {
         UnloadRenderAssets(a);
         return false;
     }
-    SetTextureFilter(a.sky, TEXTURE_FILTER_BILINEAR);
     *assets = a;
     return true;
 }

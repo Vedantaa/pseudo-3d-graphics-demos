@@ -14,26 +14,35 @@ float hash(vec2 cell)
     return fract((p.x + p.y) * p.z);
 }
 
-float noise(vec2 p)
+// Distance in the maximum norm gives straight edges and square corners.
+float squareCoverage(float distance, float radius, float soften)
 {
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x),
-               mix(hash(i + vec2(0, 1)), hash(i + vec2(1)), f.x), f.y);
+    return 1.0 - smoothstep(radius - soften, radius + soften, distance);
 }
 
-float stone(vec2 p, float t)
+vec3 panelPattern(vec2 point, float drift, float footprint)
 {
-    // Bend two layers past each other to form pale mineral veins.
-    vec2 warp = vec2(noise(p + warpDrift * t),
-                     noise(p.yx + crossWarpDrift * t + crossWarpOffset));
-    vec2 q = p + warpStrength * (warp - 0.5);
-    float field = layerWeights.x * noise(q + baseDrift * t)
-                + layerWeights.y * noise(detailScales.x * q + detailDrifts.x * t)
-                + layerWeights.z * noise(detailScales.y * q + detailDrifts.y * t);
-    float veins = 1.0 - smoothstep(veinEdges.x, veinEdges.y, abs(field - veinCenter));
-    return stoneBaseTone + stoneFieldWeight * field + stoneVeinWeight * veins;
+    vec2 cell = floor(point);
+    vec2 offset = abs(fract(point) - 0.5);
+    float distance = max(offset.x, offset.y);
+    float edge = max(0.0001, footprint * 0.5);
+    float variation = hash(cell);
+    vec3 face = mix(panelDark, panelLight, variation);
+
+    float motif = hash(cell.yx + vec2(17, 43));
+    float border = squareCoverage(distance, frameRadius, edge)
+                 - squareCoverage(distance, frameRadius - frameWidth, edge);
+    float block = squareCoverage(distance, blockRadius, edge);
+    float inset = motif > motifThresholds.y ? block
+                : motif > motifThresholds.x ? border : 0.0;
+
+    float phase = drift * pulseRate + dot(cell, pulseDirection) + variation * pulseJitter;
+    float pulse = smoothstep(pulseRange.x, pulseRange.y, cos(phase)) * pulseStrength;
+    face = mix(face, mix(insetColor, pulseColor, pulse), inset * (insetStrength + pulse));
+
+    // Blend across the shared joint before the two independent panels meet.
+    float panel = squareCoverage(distance, 0.5 - jointWidth, edge);
+    return mix(jointColor, face, panel);
 }
 
 void main()
@@ -46,8 +55,11 @@ void main()
     vec2 forward = camera.zw;
     vec2 ray = forward + vec2(-forward.y, forward.x) * fragTexCoord.x;
     vec2 p = (camera.xy + ray / fragTexCoord.y) * ground.x;
-    // Fade subpixel detail at grazing angles to prevent horizon shimmer.
-    float detail = 1.0 - smoothstep(detailFade.x, detailFade.y, length(fwidth(p)));
-    float tone = distantTone + (stone(p, ground.z) - distantTone) * ground.y * detail;
-    finalColor = vec4(mix(slate, chalk, clamp(tone, 0.0, 1.0)) * fragColor.rgb, 1.0);
+
+    vec2 footprint = fwidth(p);
+    float span = max(footprint.x, footprint.y);
+    float detail = 1.0 - smoothstep(detailFade.x, detailFade.y, span);
+    vec3 panel = panelPattern(p, ground.z, span);
+    vec3 color = distantColor + (panel - distantColor) * (ground.y * detail);
+    finalColor = vec4(clamp(color, 0.0, 1.0) * fragColor.rgb, 1.0);
 }

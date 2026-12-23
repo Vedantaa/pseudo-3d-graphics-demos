@@ -13,6 +13,7 @@ Composition AdvanceComposition(Composition composition, float dt, float distance
     SkyParameters sky = composition.params.sky;
     composition.heading = heading;
     if (dt <= 0) return composition;
+    composition.rippleTime += dt;
     composition.groundDrift = AdvanceGroundDrift(composition.groundDrift, composition.params.ground, dt, distance);
     composition.skyDrift = AdvanceSkyDrift(composition.skyDrift, sky.colorHz, dt, distance);
     composition.colorPhase = AdvancePhase(composition.colorPhase, sky.colorHz, dt);
@@ -29,7 +30,8 @@ Sky ComposeSky(Composition composition)
         .drift = composition.skyDrift,
         .heading = composition.heading,
         .seed = composition.skySeed,
-        .julia = composition.params.juliaSky,
+        .mode = composition.params.skyMode,
+        .rippleTime = composition.rippleTime,
         .phase = composition.colorPhase + sky.phaseOffset,
         .bands = sky.bands,
         .amplitude = sky.amplitude,

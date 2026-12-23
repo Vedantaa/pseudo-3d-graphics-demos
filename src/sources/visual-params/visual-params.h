@@ -20,7 +20,8 @@ typedef struct
     WallParameters wall;
     SkyParameters sky;
     GroundParameters ground;
-    bool editGround, juliaSky;
+    SkyMode skyMode;
+    bool editGround;
 } VisualParameters;
 
 VisualParameters CreateVisualParameters(void);

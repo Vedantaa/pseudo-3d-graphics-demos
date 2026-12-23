@@ -16,24 +16,41 @@ puddles in blue.
 
 ## Ground and sky
 
-Gray stone with pale veins shifts continuously underfoot. Stair treads retain
-their warm tint and puddles keep their blue ripples. The sky starts with an animated Julia set. Press **Y** to switch between
-the fractal and three layers of drifting clouds. Turning pans the sky.
-Distance travelled advances the ground pattern and the Julia zoom cycle
-or cloud drift.
+Dark square panels cover the dry floor. A slow pulse lights the inset
+squares and frames, driven by time and travel. Stair treads retain their
+warm tint and puddles keep their blue ripples. The sky starts black,
+with white pixel bursts that spread into fading gray rings. The ripples
+spread across an invisible plane fixed above the level. Walk or strafe
+to see them move in perspective. Climb or jump to get closer to the plane.
+Press **Y** to cycle through ripples, oil slicks, Julia fractals, and clouds. Distance
+travelled also advances the Julia zoom cycle and cloud drift.
 
-Edit `src/tuning/fractal.rs` and run `make run`. Start with `C_REAL` and
+Tune the ripple sky in `src/tuning/ripple.rs` and rebuild with `make run`.
+`PLANE_HEIGHT_TILES` sets the elevation above the zero-height floor. Keep
+it above the camera's highest jump. `IMPACT_CELL_TILES` sets the spacing of
+the regions that spawn impacts, and `BURST_INTERVAL` sets the time between
+impacts in each region. `EXPANSION_SPEED` is in tiles per second.
+`FADE_START_TILES` and `FADE_END_TILES` control the fade toward the horizon.
+In `src/tuning/visual.h`, lower the ripple texture resolution for larger
+pixels or change `DEFAULT_SKY_MODE` to select the starting sky.
+
+The oil sky uses the same overhead plane. Dark patches drift across it,
+with iridescent bands that shift as you turn or move. Passing ripples bend
+and brighten the bands. In `src/tuning/oil.rs`, adjust `COVERAGE` for the
+amount of oil, `DRIFT` for its motion, `WAVE_HEIGHT` for the strength of the
+ripples, and `PALETTE` for the colours.
+
+For the Julia sky, edit `src/tuning/fractal.rs`. Start with `C_REAL` and
 `C_IMAG` for the shape, then adjust `CENTER` and `ZOOM` to frame it.
 Set `MORPH_RADIUS` and `ZOOM_DEPTH` to zero for a fixed shape and scale.
 `PALETTE` colours escaping points and `INTERIOR` colours the remaining points.
-`ITERATIONS` limits work per pixel. Set `DEFAULT_JULIA_SKY` in
-`src/tuning/visual.h` to false to start with clouds.
+`ITERATIONS` limits work per pixel.
 
 **Tab** switches between ground and sky controls. Hold the first key to
 decrease a value or the second to increase it. **R** restores the defaults
-and generates a new cloud pattern.
+and picks a new pattern for the clouds and ripple impacts.
 
-| Keys | Ground (initial panel) | Sky |
+| Keys | Ground (initial panel) | Julia and cloud skies |
 | --- | --- | --- |
 | Z / X | Pattern scale | Morph and zoom rate / cloud drift |
 | C / V | Contrast | Julia colour density / cloud bands |
@@ -43,7 +60,9 @@ and generates a new cloud pattern.
 | K / L | | Pulse depth |
 
 Set both ground speed and movement response to zero to freeze the pattern
-in world space. Tune ground and sky values in `src/tuning/`.
+in world space. Edit the panel palette, joint width and inset sizes in
+`src/tuning/ground.glsl`. Other ground and sky tuning also lives in
+`src/tuning/`.
 The GLSL tuning files are loaded when the demo starts, so restart after
 editing them. Rust operation values are compiled into the demo and require
 a rebuild.

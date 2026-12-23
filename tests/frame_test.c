@@ -7,6 +7,7 @@ static void CheckControls(void)
     Player player = CreatePlayer();
     Composition initial = CreateComposition(42);
     Composition c = initial;
+    c.params.skyMode = SKY_JULIA;
     FrameInput input = {
         .visual = {.scaleOrDrift = 1, .toggleWall = true, .fov = -1},
         .rotationSpeed = 1
@@ -33,6 +34,7 @@ static void CheckControls(void)
     assert(player.position.x > x);
     assert(player.movement.rotationSpeed == CreateMovementParameters().rotationSpeed);
     assert(c.skySeed == 17 && c.params.editGround);
+    assert(c.params.skyMode == initial.params.skyMode);
     assert(c.params.wall.enabled == initial.params.wall.enabled);
     assert(c.params.sky.colorHz == initial.params.sky.colorHz);
     assert(c.params.ground.scale == initial.params.ground.scale);

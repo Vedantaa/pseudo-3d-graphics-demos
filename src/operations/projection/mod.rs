@@ -42,9 +42,49 @@ pub extern "C" fn eye_height_tiles() -> f32 {
     EYE_HEIGHT_TILES
 }
 
+pub(crate) struct UpperPlane {
+    origin: Vector2,
+    forward: Vector2,
+    depth_scale: f32,
+    lateral_scale: f32,
+}
+
+impl UpperPlane {
+    // u and v cover the upper half of the same view as the ground and walls.
+    // Forward depth is the parameter along the unnormalized camera ray.
+    pub(crate) fn point(&self, u: f32, v: f32) -> Option<(Vector2, f32)> {
+        let rise = 1.0 - v;
+        if rise <= 0.0 {
+            return None;
+        }
+        let depth = self.depth_scale / rise;
+        let lateral = self.lateral_scale * (u - 0.5) / rise;
+        let point = Vector2 {
+            x: self.origin.x + self.forward.x * depth - self.forward.y * lateral,
+            y: self.origin.y + self.forward.y * depth + self.forward.x * lateral,
+        };
+        Some((point, depth))
+    }
+}
+
 impl Projection {
     pub fn eye(&self) -> f32 {
         EYE_HEIGHT_TILES * TILE_SIZE + self.elevation
+    }
+
+    pub(crate) fn upper_plane(&self, elevation: f32) -> Option<UpperPlane> {
+        let height = elevation - self.eye();
+        if height <= 0.0 || self.distance <= 0.0 || self.view.height <= 0.0 {
+            return None;
+        }
+        let (y, x) = self.angle.rem_euclid(std::f32::consts::TAU).sin_cos();
+        let scale = height / (0.5 * self.view.height);
+        Some(UpperPlane {
+            origin: self.origin,
+            forward: Vector2 { x, y },
+            depth_scale: scale * self.distance,
+            lateral_scale: scale * self.view.width,
+        })
     }
 
     pub fn row(&self, elevation: f32, depth: f32) -> f32 {
@@ -113,5 +153,42 @@ pub extern "C" fn wall_source(
         y: (wall.y - horizon) * scale - p.elevation * height as f32 / crate::TILE_SIZE,
         width: 1.0,
         height: wall.height * scale,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn upper_plane_keeps_world_points_fixed_as_the_camera_moves() {
+        let view = Projection {
+            view: Rectangle {
+                x: 512.0,
+                y: 0.0,
+                width: 256.0,
+                height: 256.0,
+            },
+            origin: Vector2 { x: 640.0, y: 512.0 },
+            angle: 0.0,
+            distance: 128.0,
+            strip_width: 1,
+            elevation: 0.0,
+        };
+        let plane_height = view.eye() + 128.0;
+        let plane = view.upper_plane(plane_height).unwrap();
+        let (point, depth) = plane.point(0.625, 0.5).unwrap();
+        assert_eq!((point.x, point.y, depth), (896.0, 576.0, 256.0));
+
+        let moved = Projection {
+            origin: Vector2 { x: 640.0, y: 544.0 },
+            elevation: 64.0,
+            ..view
+        };
+        let closer = moved.upper_plane(plane_height).unwrap();
+        let (point, depth) = closer.point(0.5625, 0.75).unwrap();
+        assert_eq!((point.x, point.y, depth), (896.0, 576.0, 256.0));
+        assert!(plane.point(0.5, 1.0).is_none());
+        assert!(view.upper_plane(view.eye()).is_none());
     }
 }

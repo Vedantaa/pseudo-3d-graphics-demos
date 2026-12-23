@@ -1,4 +1,7 @@
-use crate::{Color, TILE_SIZE};
+mod oil;
+mod ripples;
+
+use crate::{Color, TILE_SIZE, projection::Projection};
 use std::f32::consts::TAU;
 
 use crate::sky_tuning::*;
@@ -56,7 +59,13 @@ pub extern "C" fn advance_sky_drift(drift: f32, color_hz: f32, dt: f32, distance
     drift + color_hz * dt * DRIFT_PER_CYCLE + DRIFT_PER_TILE * distance / TILE_SIZE
 }
 
+// Mode values match SkyMode in sky.h.
+const JULIA: u32 = 0;
+const RIPPLES: u32 = 2;
+const OIL: u32 = 3;
+
 #[repr(C)]
+#[derive(Clone, Copy)]
 pub struct Sky {
     phase: f32,
     bands: f32,
@@ -65,7 +74,8 @@ pub struct Sky {
     drift: f32,
     heading: f32,
     seed: u32,
-    julia: bool,
+    mode: u32,
+    ripple_time: f64,
 }
 
 // Hash a lattice corner deterministically. Wrap only the azimuth, so a full
@@ -92,13 +102,56 @@ fn clouds(seed: u32, x: f32, y: f32, period: i32) -> f32 {
     row(iy) * (1.0 - v) + row(iy + 1) * v
 }
 
-// Overlapping layers with different winds continually change the silhouette.
-// Keep the original phase signal as a gentle modulation of the grey tones.
-#[unsafe(export_name = "SkyColor")]
-pub extern "C" fn sky_color(sky: Sky, u: f32, v: f32) -> Color {
-    if sky.julia {
-        return julia_color(sky, u, v);
+fn sampler(sky: Sky, view: Projection) -> impl Fn(f32, f32) -> Color {
+    let ripples =
+        (sky.mode == RIPPLES).then(|| ripples::Ripples::new(sky.seed, sky.ripple_time, view));
+    let oil = (sky.mode == OIL).then(|| oil::OilSky::new(sky.seed, sky.ripple_time, view));
+    move |u, v| {
+        if let Some(scene) = &oil {
+            scene.color(u, v)
+        } else if let Some(scene) = &ripples {
+            scene.color(u, v)
+        } else if sky.mode == JULIA {
+            julia_color(sky, u, v)
+        } else {
+            cloud_color(sky, u, v)
+        }
     }
+}
+
+#[unsafe(export_name = "SkyColor")]
+pub extern "C" fn sky_color(sky: Sky, view: Projection, u: f32, v: f32) -> Color {
+    sampler(sky, view)(u, v)
+}
+
+#[unsafe(export_name = "PaintSky")]
+pub extern "C" fn paint_sky(
+    sky: Sky,
+    view: Projection,
+    pixels: *mut Color,
+    width: i32,
+    height: i32,
+) {
+    if pixels.is_null() || width <= 0 || height <= 0 {
+        return;
+    }
+    let sample = sampler(sky, view);
+    let len = width as usize * height as usize;
+    // The caller supplies one writable Color per texel. The pixels may be
+    // uninitialized, so write through the pointer instead of borrowing them.
+    for index in 0..len {
+        let x = (index % width as usize) as f32 + 0.5;
+        let y = (index / width as usize) as f32 + 0.5;
+        unsafe {
+            pixels
+                .add(index)
+                .write(sample(x / width as f32, y / height as f32))
+        };
+    }
+}
+
+// Overlapping layers with different winds continually change the silhouette.
+fn cloud_color(sky: Sky, u: f32, v: f32) -> Color {
     let x = sky.heading / TAU * SKY_CELLS as f32 + (u - 0.5) * VIEW_CELLS;
     let y = v * sky.bands * BAND_SPACING;
     let t = sky.drift * WIND;

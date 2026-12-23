@@ -8,7 +8,7 @@
 
 typedef struct
 {
-    Texture2D cat, wall, sky;
+    Texture2D cat, wall, sky, rippleSky;
     Shader wallShader, groundShader;
     float wallShadowRange;
     int cameraLoc, groundLoc;

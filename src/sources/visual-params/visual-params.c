@@ -15,7 +15,7 @@ VisualParameters CreateVisualParameters(void)
         },
         .ground = GroundDefaults(),
         .sky = SkyDefaults(),
-        .juliaSky = DEFAULT_JULIA_SKY,
+        .skyMode = DEFAULT_SKY_MODE,
         .editGround = true
     };
 }
@@ -30,7 +30,7 @@ VisualParameters UpdateVisualParameters(VisualParameters pars, VisualInput input
     if (pars.stripWidth < MIN_STRIP_WIDTH) pars.stripWidth = MIN_STRIP_WIDTH;
     if (pars.stripWidth > MAX_STRIP_WIDTH) pars.stripWidth = MAX_STRIP_WIDTH;
 
-    if (input.toggleSky) pars.juliaSky = !pars.juliaSky;
+    if (input.toggleSky) pars.skyMode = (pars.skyMode + 1) % SKY_MODE_COUNT;
     if (input.toggleWall) pars.wall.enabled = !pars.wall.enabled;
     if (input.switchPanel) pars.editGround = !pars.editGround;
     if (pars.editGround)
@@ -38,7 +38,7 @@ VisualParameters UpdateVisualParameters(VisualParameters pars, VisualInput input
         pars.ground = AdjustGround(pars.ground, input.scaleOrDrift, input.contrastOrBands,
                                    input.speedOrAmplitude, input.responseOrPhase, dt);
     }
-    else
+    else if (pars.skyMode == SKY_CLOUDS || pars.skyMode == SKY_JULIA)
     {
         SkyParameters directions = {
             .colorHz = input.scaleOrDrift,

@@ -74,17 +74,13 @@ static void DrawSprites(const Map *map, Projection projection, Texture2D texture
     }
 }
 
-static void DrawSky(Sky sky, Texture2D texture, Rectangle view)
+static void DrawSky(Sky sky, Texture2D texture, Projection projection)
 {
     Color pixels[texture.height * texture.width];
-    for (int y = 0; y < texture.height; y++)
-    {
-        float v = (y + 0.5f) / texture.height;
-        for (int x = 0; x < texture.width; x++)
-            pixels[y * texture.width + x] = SkyColor(sky, (x + 0.5f) / texture.width, v);
-    }
+    PaintSky(sky, projection, pixels, texture.width, texture.height);
     UpdateTexture(texture, pixels);
     Rectangle source = {0, 0, texture.width, texture.height};
+    Rectangle view = projection.view;
     view.height *= 0.5f;
     DrawTexturePro(texture, source, view, (Vector2){0}, 0, WHITE);
 }
@@ -165,7 +161,9 @@ static void Draw3DView(const Map *map, Player player, Composition composition, f
         .stripWidth = composition.params.stripWidth
     };
     const int numRays = viewWidth / projection.stripWidth;
-    DrawSky(ComposeSky(composition), assets.sky, projection.view);
+    Sky sky = ComposeSky(composition);
+    bool overheadWater = sky.mode == SKY_RIPPLES || sky.mode == SKY_OIL;
+    DrawSky(sky, overheadWater ? assets.rippleSky : assets.sky, projection);
 
     BeginGroundShader(assets, projection, composition);
     float wallDepth[numRays];
@@ -205,7 +203,8 @@ static void DrawParameters(VisualParameters pars, float rotationSpeed)
     DrawText("[Space] Jump", 10, 656, 18, WHITE);
     DrawText("[R] Reset all", 10, 680, 18, LIGHTGRAY);
 
-    DrawText(pars.juliaSky ? "[Y] Julia" : "[Y] Clouds", 383, 522, 18, LIGHTGRAY);
+    const char *skyNames[SKY_MODE_COUNT] = {"[Y] Julia", "[Y] Clouds", "[Y] Ripples", "[Y] Oil"};
+    DrawText(skyNames[pars.skyMode], 383, 522, 18, LIGHTGRAY);
     if (pars.editGround)
     {
         GroundParameters ground = pars.ground;
@@ -216,10 +215,16 @@ static void DrawParameters(VisualParameters pars, float rotationSpeed)
         DrawText(TextFormat("[F/G] Movement %.2f", ground.response), 230, 630, 18, WHITE);
         return;
     }
-    SkyParameters sky = pars.sky;
     DrawText("Sky [Tab]", 230, 522, 20, GOLD);
+    if (pars.skyMode == SKY_RIPPLES || pars.skyMode == SKY_OIL)
+    {
+        DrawText(pars.skyMode == SKY_OIL ? "Tune in oil.rs" : "Tune in ripple.rs",
+                 230, 552, 18, WHITE);
+        return;
+    }
+    SkyParameters sky = pars.sky;
     DrawText(TextFormat("[Z/X] Drift %.2f Hz", sky.colorHz), 230, 552, 18, WHITE);
-    DrawText(TextFormat(pars.juliaSky ? "[C/V] Density %.2f" : "[C/V] Bands %.2f", sky.bands), 230, 578, 18, WHITE);
+    DrawText(TextFormat(pars.skyMode == SKY_JULIA ? "[C/V] Density %.2f" : "[C/V] Bands %.2f", sky.bands), 230, 578, 18, WHITE);
     DrawText(TextFormat("[B/N] Amplitude %.2f", sky.amplitude), 230, 604, 18, WHITE);
     DrawText(TextFormat("[F/G] Phase %.2f rad", sky.phaseOffset), 230, 630, 18, WHITE);
     DrawText(TextFormat("[H/J] Pulse %.2f Hz", sky.pulseHz), 230, 656, 18, WHITE);
