@@ -15,6 +15,7 @@ VisualParameters CreateVisualParameters(void)
         },
         .ground = GroundDefaults(),
         .sky = SkyDefaults(),
+        .juliaSky = DEFAULT_JULIA_SKY,
         .editGround = true
     };
 }
@@ -29,6 +30,7 @@ VisualParameters UpdateVisualParameters(VisualParameters pars, VisualInput input
     if (pars.stripWidth < MIN_STRIP_WIDTH) pars.stripWidth = MIN_STRIP_WIDTH;
     if (pars.stripWidth > MAX_STRIP_WIDTH) pars.stripWidth = MAX_STRIP_WIDTH;
 
+    if (input.toggleSky) pars.juliaSky = !pars.juliaSky;
     if (input.toggleWall) pars.wall.enabled = !pars.wall.enabled;
     if (input.switchPanel) pars.editGround = !pars.editGround;
     if (pars.editGround)

@@ -14,7 +14,7 @@ typedef struct
 typedef struct
 {
     float fov;
-    bool wider, narrower, toggleWall, switchPanel;
+    bool wider, narrower, toggleWall, toggleSky, switchPanel;
     // The two panels share six control pairs. Ground uses the first four.
     float scaleOrDrift, contrastOrBands, speedOrAmplitude, responseOrPhase;
     float pulseRate, pulseDepth;

@@ -10,6 +10,9 @@ mod terrain_tuning;
 #[path = "../tuning/walls.rs"]
 mod wall_tuning;
 
+mod fractal;
+#[path = "../tuning/fractal.rs"]
+mod fractal_tuning;
 mod jump;
 mod projection;
 mod raycaster;

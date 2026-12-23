@@ -16,7 +16,8 @@ static int Difference(Sky a, Sky b)
             float v = (y + 0.5f) / 8;
             Color first = SkyColor(a, u, v);
             Color second = SkyColor(b, u, v);
-            assert(first.a == 255 && abs(first.r - first.b) <= 12);
+            assert(first.a == 255);
+            if (!a.julia) assert(abs(first.r - first.b) <= 12);
             sum += abs(first.g - second.g);
         }
     }
@@ -26,6 +27,7 @@ static int Difference(Sky a, Sky b)
 static void CheckClouds(void)
 {
     Composition initial = CreateComposition(12345);
+    initial.params.juliaSky = false;
     Sky start = ComposeSky(initial);
     Sky other = start;
     other.seed++;
@@ -50,6 +52,27 @@ static void CheckClouds(void)
     assert(AdvanceSkyDrift(walk.drift, 1, 0, TILE_SIZE) == walk.drift);
 }
 
+static void CheckJulia(void)
+{
+    Composition initial = CreateComposition(7);
+    initial.params.juliaSky = true;
+    Sky start = ComposeSky(initial);
+    assert(start.julia);
+    Sky idle = ComposeSky(AdvanceComposition(initial, 1, 0, 0));
+    Sky walk = ComposeSky(AdvanceComposition(initial, 1, TILE_SIZE, 0));
+    Sky turn = ComposeSky(AdvanceComposition(initial, 1, 0, PI / 4));
+    Sky loop = ComposeSky(AdvanceComposition(initial, 1, 0, 2 * PI));
+    assert(Difference(start, idle) > 128);
+    assert(Difference(idle, walk) > 128);
+    assert(Difference(idle, turn) > 128);
+    assert(Difference(idle, loop) == 0);
+    VisualInput toggle = {.toggleSky = true};
+    initial.params = UpdateVisualParameters(initial.params, toggle, 0);
+    assert(!ComposeSky(initial).julia);
+    initial.params = UpdateVisualParameters(initial.params, toggle, 0);
+    assert(Difference(start, ComposeSky(initial)) == 0);
+}
+
 static void CheckTuning(void)
 {
     SkyParameters sky = AdjustSky(SkyDefaults(), (SkyParameters){1, 1, 1, 1, 1, 1}, 100);
@@ -64,6 +87,7 @@ int main(void)
 {
     CheckTuning();
     CheckClouds();
+    CheckJulia();
     Composition v = CreateComposition(0);
     v.params.sky = (SkyParameters){.colorHz = 0.25f, .amplitude = 1, .bands = 1};
     v = AdvanceComposition(v, 1, 0, 0);

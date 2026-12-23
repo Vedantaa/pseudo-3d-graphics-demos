@@ -3,6 +3,7 @@
 
 #include "raylib.h"
 #include <stdint.h>
+#include <stdbool.h>
 
 typedef struct
 {
@@ -18,6 +19,7 @@ typedef struct
     float amplitude, gain;
     float drift, heading; // Accumulated wind and movement distance, and view angle in radians
     uint32_t seed;
+    bool julia;
 } Sky;
 
 SkyParameters SkyDefaults(void);

@@ -30,6 +30,7 @@ FrameInput ReadFrameInput(void)
             .fov = Direction(KEY_DOWN, KEY_UP),
             .wider = IsKeyPressed(KEY_E),
             .narrower = IsKeyPressed(KEY_Q),
+            .toggleSky = IsKeyPressed(KEY_Y),
             .toggleWall = IsKeyPressed(KEY_T),
             .switchPanel = IsKeyPressed(KEY_TAB),
             .scaleOrDrift = Direction(KEY_Z, KEY_X),

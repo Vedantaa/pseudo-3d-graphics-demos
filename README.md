@@ -17,9 +17,17 @@ puddles in blue.
 ## Ground and sky
 
 Gray stone with pale veins shifts continuously underfoot. Stair treads retain
-their warm tint and puddles keep their blue ripples. Three layers of gray
-clouds drift at different speeds. Turning pans the sky. Walking and sprinting
-accelerate both effects according to the distance you actually move.
+their warm tint and puddles keep their blue ripples. The sky starts with an animated Julia set. Press **Y** to switch between
+the fractal and three layers of drifting clouds. Turning pans the sky.
+Distance travelled advances the ground pattern and the Julia zoom cycle
+or cloud drift.
+
+Edit `src/tuning/fractal.rs` and run `make run`. Start with `C_REAL` and
+`C_IMAG` for the shape, then adjust `CENTER` and `ZOOM` to frame it.
+Set `MORPH_RADIUS` and `ZOOM_DEPTH` to zero for a fixed shape and scale.
+`PALETTE` colours escaping points and `INTERIOR` colours the remaining points.
+`ITERATIONS` limits work per pixel. Set `DEFAULT_JULIA_SKY` in
+`src/tuning/visual.h` to false to start with clouds.
 
 **Tab** switches between ground and sky controls. Hold the first key to
 decrease a value or the second to increase it. **R** restores the defaults
@@ -27,8 +35,8 @@ and generates a new cloud pattern.
 
 | Keys | Ground (initial panel) | Sky |
 | --- | --- | --- |
-| Z / X | Pattern scale | Drift rate |
-| C / V | Contrast | Vertical cloud density |
+| Z / X | Pattern scale | Morph and zoom rate / cloud drift |
+| C / V | Contrast | Julia colour density / cloud bands |
 | B / N | Idle speed | Amplitude |
 | F / G | Movement response | Phase offset |
 | H / J | | Pulse rate |

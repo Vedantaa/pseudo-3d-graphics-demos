@@ -205,10 +205,11 @@ static void DrawParameters(VisualParameters pars, float rotationSpeed)
     DrawText("[Space] Jump", 10, 656, 18, WHITE);
     DrawText("[R] Reset all", 10, 680, 18, LIGHTGRAY);
 
+    DrawText(pars.juliaSky ? "[Y] Julia" : "[Y] Clouds", 383, 522, 18, LIGHTGRAY);
     if (pars.editGround)
     {
         GroundParameters ground = pars.ground;
-        DrawText("GROUND  [Tab] Sky", 230, 522, 20, GOLD);
+        DrawText("Ground [Tab]", 230, 522, 20, GOLD);
         DrawText(TextFormat("[Z/X] Scale %.2f", ground.scale), 230, 552, 18, WHITE);
         DrawText(TextFormat("[C/V] Contrast %.2f", ground.contrast), 230, 578, 18, WHITE);
         DrawText(TextFormat("[B/N] Speed %.2f", ground.speed), 230, 604, 18, WHITE);
@@ -216,9 +217,9 @@ static void DrawParameters(VisualParameters pars, float rotationSpeed)
         return;
     }
     SkyParameters sky = pars.sky;
-    DrawText("SKY  [Tab] Ground", 230, 522, 20, GOLD);
+    DrawText("Sky [Tab]", 230, 522, 20, GOLD);
     DrawText(TextFormat("[Z/X] Drift %.2f Hz", sky.colorHz), 230, 552, 18, WHITE);
-    DrawText(TextFormat("[C/V] Bands %.2f", sky.bands), 230, 578, 18, WHITE);
+    DrawText(TextFormat(pars.juliaSky ? "[C/V] Density %.2f" : "[C/V] Bands %.2f", sky.bands), 230, 578, 18, WHITE);
     DrawText(TextFormat("[B/N] Amplitude %.2f", sky.amplitude), 230, 604, 18, WHITE);
     DrawText(TextFormat("[F/G] Phase %.2f rad", sky.phaseOffset), 230, 630, 18, WHITE);
     DrawText(TextFormat("[H/J] Pulse %.2f Hz", sky.pulseHz), 230, 656, 18, WHITE);

@@ -21,7 +21,7 @@ Composition AdvanceComposition(Composition composition, float dt, float distance
     return composition;
 }
 
-// Combine the two signals once per frame, before sampling the cloud field.
+// Combine the two signals once per frame, before sampling the sky.
 Sky ComposeSky(Composition composition)
 {
     SkyParameters sky = composition.params.sky;
@@ -29,6 +29,7 @@ Sky ComposeSky(Composition composition)
         .drift = composition.skyDrift,
         .heading = composition.heading,
         .seed = composition.skySeed,
+        .julia = composition.params.juliaSky,
         .phase = composition.colorPhase + sky.phaseOffset,
         .bands = sky.bands,
         .amplitude = sky.amplitude,

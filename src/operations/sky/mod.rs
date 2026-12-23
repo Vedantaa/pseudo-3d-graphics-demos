@@ -65,6 +65,7 @@ pub struct Sky {
     drift: f32,
     heading: f32,
     seed: u32,
+    julia: bool,
 }
 
 // Hash a lattice corner deterministically. Wrap only the azimuth, so a full
@@ -95,6 +96,9 @@ fn clouds(seed: u32, x: f32, y: f32, period: i32) -> f32 {
 // Keep the original phase signal as a gentle modulation of the grey tones.
 #[unsafe(export_name = "SkyColor")]
 pub extern "C" fn sky_color(sky: Sky, u: f32, v: f32) -> Color {
+    if sky.julia {
+        return julia_color(sky, u, v);
+    }
     let x = sky.heading / TAU * SKY_CELLS as f32 + (u - 0.5) * VIEW_CELLS;
     let y = v * sky.bands * BAND_SPACING;
     let t = sky.drift * WIND;
@@ -122,4 +126,31 @@ pub extern "C" fn sky_color(sky: Sky, u: f32, v: f32) -> Color {
         b: (tone + tint) as u8,
         a: 255,
     }
+}
+
+fn julia_color(sky: Sky, u: f32, v: f32) -> Color {
+    use crate::fractal_tuning::*;
+
+    // Mirror adjacent views to join the panorama without a seam on a full turn.
+    let azimuth = u + 4.0 * (sky.heading / TAU).rem_euclid(1.0);
+    let horizontal = 0.5 - (azimuth.rem_euclid(2.0) - 1.0).abs();
+    let zoom = (ZOOM * (1.0 + ZOOM_DEPTH * (sky.drift * ZOOM_RATE).sin())).max(0.001);
+    let x = CENTER[0] + horizontal * 3.2 / zoom;
+    let y = CENTER[1] + (v - 0.5) * 1.5 / zoom;
+    let (sin, cos) = sky.phase.sin_cos();
+    let c = [C_REAL + MORPH_RADIUS * cos, C_IMAG + MORPH_RADIUS * sin];
+    let escape = crate::fractal::julia(x, y, c, ITERATIONS);
+    let rgb = match escape {
+        None => INTERIOR,
+        Some(count) => {
+            let t = (count * COLOR_DENSITY * sky.bands).rem_euclid(1.0) * PALETTE.len() as f32;
+            let index = t as usize % PALETTE.len();
+            let a = PALETTE[index];
+            let b = PALETTE[(index + 1) % PALETTE.len()];
+            std::array::from_fn(|i| (a[i] as f32 + (b[i] as f32 - a[i] as f32) * t.fract()) as u8)
+        }
+    };
+    Color::rgb(rgb.map(|channel| {
+        (sky.gain * (1.0 + sky.amplitude * (2.0 * channel as f32 / 255.0 - 1.0))) as u8
+    }))
 }
