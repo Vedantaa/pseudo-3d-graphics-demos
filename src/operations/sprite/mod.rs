@@ -1,11 +1,11 @@
-use crate::projection_tuning::{SPRITE_CENTER_HEIGHT_TILES, SPRITE_HEIGHT_TILES};
+use crate::settings::projection::SPRITE_HEIGHT_TILES;
 use crate::{Cell, Map, Rectangle, TILE_SIZE, Vector2, projection::Projection};
 use std::ffi::c_int;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ProjectedSprite {
-    depth: f32,
+    pub(crate) depth: f32,
     bounds: Rectangle,
 }
 
@@ -51,11 +51,10 @@ pub extern "C" fn project_sprites(
         let x = view.x + view.width / 2.0 + lateral * scale;
         let height = TILE_SIZE * SPRITE_HEIGHT_TILES * scale;
         let width = height * image.x / image.y;
+        let floor = crate::terrain::underfoot(map, pos);
         let bounds = Rectangle {
             x: x - width / 2.0,
-            y: view.y
-                + (view.height - height) / 2.0
-                + (p.eye() - SPRITE_CENTER_HEIGHT_TILES * TILE_SIZE) * scale,
+            y: p.row(floor, depth) - height,
             width,
             height,
         };
@@ -83,11 +82,13 @@ pub extern "C" fn clip_sprite(
     x: f32,
     strip_width: c_int,
     wall_depth: f32,
+    clip_row: i32,
 ) -> SpriteStrip {
     let b = sprite.bounds;
     let left = x.max(b.x);
     let right = (x + strip_width as f32).min(b.x + b.width);
-    if left >= right || sprite.depth >= wall_depth {
+    let height = b.height.min(clip_row as f32 - b.y);
+    if left >= right || sprite.depth >= wall_depth || height <= 0.0 {
         return SpriteStrip::default();
     }
     let ratio = image.x / b.width;
@@ -96,13 +97,13 @@ pub extern "C" fn clip_sprite(
             x: (left - b.x) * ratio,
             y: 0.0,
             width: (right - left) * ratio,
-            height: image.y,
+            height: image.y * (height / b.height),
         },
         dst: Rectangle {
             x: left,
             y: b.y,
             width: right - left,
-            height: b.height,
+            height,
         },
     }
 }

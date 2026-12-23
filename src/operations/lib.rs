@@ -1,31 +1,17 @@
 //! C owns all state. Exported functions borrow it only for the duration of a call.
-#[path = "../tuning/jump.rs"]
-mod jump_tuning;
-#[path = "../tuning/oil.rs"]
-mod oil_tuning;
-#[path = "../tuning/projection.rs"]
-mod projection_tuning;
-#[path = "../tuning/ripple.rs"]
-mod ripple_tuning;
-#[path = "../tuning/sky.rs"]
-mod sky_tuning;
-#[path = "../tuning/terrain.rs"]
-mod terrain_tuning;
-#[path = "../tuning/walls.rs"]
-mod wall_tuning;
-
+#[path = "../artwork/mod.rs"]
+mod artwork;
 mod fractal;
-#[path = "../tuning/fractal.rs"]
-mod fractal_tuning;
 mod jump;
 mod noise;
 mod projection;
 mod raycaster;
+#[path = "../settings/mod.rs"]
+mod settings;
 mod signals;
 mod sky;
 mod sprite;
 mod terrain;
-mod wall;
 mod waves;
 
 use std::ffi::c_int;

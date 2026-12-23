@@ -3,7 +3,7 @@
 
 #include "raylib.h"
 #include "../sources/input/input.h"
-#include "../tuning/movement.h"
+#include "../settings/movement.h"
 #include "../operations/jump/jump.h"
 #include "../sources/map/map.h"
 #include "../sources/mov-params/mov-params.h"

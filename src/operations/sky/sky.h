@@ -4,13 +4,14 @@
 #include "raylib.h"
 #include <stdint.h>
 #include "../projection/projection.h"
+#include "../signals/signals.h"
 typedef enum
 {
     SKY_JULIA,
     SKY_CLOUDS,
     SKY_RIPPLES,
     SKY_OIL,
-    SKY_MODE_COUNT
+    SKY_CUSTOM
 } SkyMode;
 
 typedef struct
@@ -25,14 +26,13 @@ typedef struct
 {
     float phase, bands;
     float amplitude, gain;
-    float drift, heading; // Accumulated wind and movement distance, and view angle in radians
-    uint32_t seed;
+    float drift;          // Accumulated wind and movement distance
     SkyMode mode;
-    double rippleTime; // Seconds
+    Signals signals;
 } Sky;
 
 SkyParameters SkyDefaults(void);
-SkyParameters AdjustSky(SkyParameters sky, SkyParameters directions, float dt);
+SkyMode ArtworkSkyMode(void);
 float AdvanceSkyDrift(float drift, float colorHz, float dt, float distance);
 // Normalized coordinates across the upper half of the view. v = 1 is the horizon.
 Color SkyColor(Sky sky, Projection view, float u, float v);

@@ -1,8 +1,8 @@
-pub(crate) mod texture;
+use crate::artwork::terrain::{RISER_COLOR, ground_color, water};
 
-use crate::terrain_tuning::*;
+use crate::settings::terrain::*;
 
-use crate::{Color, Map, TILE_SIZE, Vector2, projection::Projection, signals::advance_phase};
+use crate::{Color, Map, TILE_SIZE, Vector2, projection::Projection};
 
 pub(crate) fn height(level: i8) -> f32 {
     if level < 0 {
@@ -38,44 +38,6 @@ pub extern "C" fn follow_ground(map: &Map, position: Vector2, elevation: f32, dt
 pub extern "C" fn follow_height(target: f32, elevation: f32, dt: f32) -> f32 {
     let travel = CAMERA_SPEED * dt.max(0.0);
     elevation + (target - elevation).clamp(-travel, travel)
-}
-
-#[unsafe(export_name = "AdvanceWater")]
-pub extern "C" fn advance_water(phase: f32, dt: f32) -> f32 {
-    advance_phase(phase, RIPPLE_HZ, dt)
-}
-
-#[unsafe(export_name = "GroundColor")]
-pub extern "C" fn ground_color(level: i32) -> Color {
-    match level {
-        -1 => Color::rgb(WATER_LIGHT),
-        1..=8 => {
-            let channel = |i: usize| {
-                (STEP_BASE_COLOR[i] as u16 + STEP_COLOR_INCREMENT[i] as u16 * level as u16).min(255)
-                    as u8
-            };
-            Color::rgb([channel(0), channel(1), channel(2)])
-        }
-        _ => Color::rgb(FLAT_COLOR),
-    }
-}
-
-// Sample ripples in world space so they stay in place as the player turns.
-fn water(x: f32, y: f32, phase: f32) -> Color {
-    let wave = (y * WATER_PRIMARY_Y_FREQUENCY
-        + WATER_BEND_STRENGTH * (x * WATER_BEND_FREQUENCY + phase).sin()
-        - phase)
-        .sin()
-        + (x * WATER_SECONDARY_X_FREQUENCY - y * WATER_SECONDARY_Y_FREQUENCY + phase).cos();
-    if wave > WATER_FOAM_THRESHOLD {
-        Color::rgb(WATER_FOAM)
-    } else if wave > WATER_LIGHT_THRESHOLD {
-        Color::rgb(WATER_LIGHT)
-    } else if wave > WATER_MID_THRESHOLD {
-        Color::rgb(WATER_MID)
-    } else {
-        Color::rgb(WATER_DARK)
-    }
 }
 
 #[repr(C)]
@@ -157,6 +119,9 @@ pub extern "C" fn cast_view_ray(
     phase: f32,
     walls: &mut std::mem::MaybeUninit<crate::raycaster::RayLayers>,
     spans: *mut std::mem::MaybeUninit<GroundSpan>,
+    sprites: *const crate::sprite::ProjectedSprite,
+    sprite_count: i32,
+    clip_rows: *mut i32,
 ) -> i32 {
     let (y, x) = angle.sin_cos();
     let mut column = Column {
@@ -169,9 +134,32 @@ pub extern "C" fn cast_view_ray(
         spans: unsafe { std::slice::from_raw_parts_mut(spans, view.view.height as usize) },
         count: 0,
     };
+    // C supplies matching arrays. The closest sprite is last, so the ray
+    // can process every sprite once as it crosses the terrain front to back.
+    let sprites = if sprite_count > 0 {
+        unsafe { std::slice::from_raw_parts(sprites, sprite_count as usize) }
+    } else {
+        &[]
+    };
+    let mut remaining = sprites.len();
     let layers = crate::raycaster::trace(map, view.origin, angle, |level, enter, exit| {
+        while remaining > 0 {
+            let depth = sprites[remaining - 1].depth;
+            if depth > exit * column.cosine {
+                break;
+            }
+            remaining -= 1;
+            // Keep the silhouette of nearer steps and stop the current tread
+            // exactly at the billboard. Farther terrain cannot cover it.
+            let row = column.bottom.min(view.row(height(level), depth) as i32);
+            unsafe { clip_rows.add(remaining).write(row) };
+        }
         column.visit(level, enter, exit);
     });
+    // Any remaining sprites lie behind the first wall.
+    for index in 0..remaining {
+        unsafe { clip_rows.add(index).write(view.view.y as i32) };
+    }
     if let Some(distance) = layers.nearest_distance() {
         // Close the lip between a recessed puddle and the nearest wall base.
         column.visit(0, distance, distance);

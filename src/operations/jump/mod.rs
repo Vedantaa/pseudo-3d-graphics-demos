@@ -1,4 +1,4 @@
-use crate::jump_tuning::{GRAVITY, LAUNCH_SPEED};
+use crate::settings::jump::{GRAVITY, LAUNCH_SPEED};
 use crate::{Map, TILE_SIZE, Vector2, terrain};
 
 // Allow for accumulated floating-point roundoff at touchdown.

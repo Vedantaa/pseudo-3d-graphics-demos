@@ -1,23 +1,34 @@
 #include "composition.h"
-#include "../tuning/visual.h"
+#include "../artwork/scene.h"
 #include "../operations/terrain/terrain.h"
 #include "../operations/signals/signals.h"
 
-Composition CreateComposition(uint32_t skySeed)
+Composition CreateComposition(uint32_t seed)
 {
-    return (Composition){.params = CreateVisualParameters(), .skySeed = skySeed};
+    return (Composition){.params = CreateVisualParameters(), .signals = {.seed = seed, .pulse = 1.0f}};
 }
 
-Composition AdvanceComposition(Composition composition, float dt, float distance, float heading)
+Composition AdvanceComposition(Composition composition, float dt, float distance, float heading, float height)
 {
     SkyParameters sky = composition.params.sky;
-    composition.heading = heading;
-    if (dt <= 0) return composition;
-    composition.rippleTime += dt;
+    Signals *signals = &composition.signals;
+    float rise = height - signals->height;
+    signals->heading = heading;
+    signals->height = height;
+    if (dt <= 0)
+    {
+        signals->speed = signals->verticalSpeed = 0;
+        return composition;
+    }
+    signals->time += dt;
+    signals->distance += distance;
+    signals->speed = distance / dt;
+    signals->verticalSpeed = rise / dt;
     composition.groundDrift = AdvanceGroundDrift(composition.groundDrift, composition.params.ground, dt, distance);
     composition.skyDrift = AdvanceSkyDrift(composition.skyDrift, sky.colorHz, dt, distance);
     composition.colorPhase = AdvancePhase(composition.colorPhase, sky.colorHz, dt);
     composition.pulsePhase = AdvancePhase(composition.pulsePhase, sky.pulseHz, dt);
+    signals->pulse = Pulse(composition.pulsePhase, 1.0f);
     composition.waterPhase = AdvanceWater(composition.waterPhase, dt);
     return composition;
 }
@@ -28,10 +39,8 @@ Sky ComposeSky(Composition composition)
     SkyParameters sky = composition.params.sky;
     return (Sky){
         .drift = composition.skyDrift,
-        .heading = composition.heading,
-        .seed = composition.skySeed,
+        .signals = composition.signals,
         .mode = composition.params.skyMode,
-        .rippleTime = composition.rippleTime,
         .phase = composition.colorPhase + sky.phaseOffset,
         .bands = sky.bands,
         .amplitude = sky.amplitude,

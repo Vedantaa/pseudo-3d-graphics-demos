@@ -8,8 +8,6 @@ typedef struct
 } GroundParameters;
 
 GroundParameters GroundDefaults(void);
-GroundParameters AdjustGround(GroundParameters ground, float scale, float contrast,
-                              float speed, float response, float dt);
 float AdvanceGroundDrift(float drift, GroundParameters ground, float dt, float distance);
 
 #endif

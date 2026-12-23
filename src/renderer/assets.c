@@ -2,7 +2,7 @@
 #include "rlgl.h"
 #include "../operations/projection/projection.h"
 #include "../operations/raycaster/raycaster.h"
-#include "../tuning/visual.h"
+#include "../settings/visual.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -18,32 +18,49 @@ void UnloadRenderAssets(RenderAssets assets)
     if (assets.cat.id) UnloadTexture(assets.cat);
 }
 
-// GLSL requires the version directive before the tuning declarations.
-static Shader LoadTunedShader(const char *path, const char *paramsPath)
+// Keep #version first, then make shared signals available to artwork.
+static Shader LoadArtworkShader(const char *path, const char *artworkPath)
 {
     Shader shader = {0};
     char *code = LoadFileText(path);
-    char *params = LoadFileText(paramsPath);
+    char *parts[] = {LoadFileText("src/operations/shaders/signals.glsl"),
+                     LoadFileText(artworkPath)};
     const char *versionEnd = code ? strchr(code, '\n') : NULL;
-    if (versionEnd && params)
+    if (versionEnd && parts[0] && parts[1])
     {
         size_t versionLength = versionEnd - code + 1;
-        size_t paramsLength = strlen(params);
-        size_t bodyLength = strlen(versionEnd + 1);
-        char *combined = malloc(versionLength + paramsLength + bodyLength + 2);
+        size_t size = strlen(code) + 1;
+        for (int i = 0; i < 2; i++) size += strlen(parts[i]) + 1;
+        char *combined = malloc(size);
         if (combined)
         {
             memcpy(combined, code, versionLength);
-            memcpy(combined + versionLength, params, paramsLength);
-            combined[versionLength + paramsLength] = '\n';
-            memcpy(combined + versionLength + paramsLength + 1, versionEnd + 1, bodyLength + 1);
+            char *cursor = combined + versionLength;
+            for (int i = 0; i < 2; i++)
+            {
+                size_t length = strlen(parts[i]);
+                memcpy(cursor, parts[i], length);
+                cursor += length;
+                *cursor++ = '\n';
+            }
+            strcpy(cursor, versionEnd + 1);
             shader = LoadShaderFromMemory(NULL, combined);
             free(combined);
         }
     }
-    if (params) UnloadFileText(params);
+    for (int i = 0; i < 2; i++)
+        if (parts[i]) UnloadFileText(parts[i]);
     if (code) UnloadFileText(code);
     return shader;
+}
+
+static SignalUniforms FindSignalUniforms(Shader shader)
+{
+    return (SignalUniforms){
+        GetShaderLocation(shader, "artworkMotion"),
+        GetShaderLocation(shader, "artworkElevation"),
+        GetShaderLocation(shader, "artworkSeed")
+    };
 }
 
 static Texture2D LoadSkyTexture(int width, int height, TextureFilter filter)
@@ -61,7 +78,15 @@ bool LoadRenderAssets(RenderAssets *assets, bool hasSprites)
     RenderAssets a = {0};
     if (hasSprites)
     {
-        a.cat = LoadTexture("assets/sprites/cat-eff.png");
+        Image sprite = LoadImage("assets/sprites/cat-eff.png");
+        if (!sprite.data) return false;
+        // Keep the bottom visible row on the floor even with transparent padding.
+        Rectangle content = GetImageAlphaBorder(sprite, 0.0f);
+        int bottom = (int)(content.y + content.height);
+        if (bottom > 0 && bottom < sprite.height)
+            ImageCrop(&sprite, (Rectangle){0, 0, sprite.width, bottom});
+        a.cat = LoadTextureFromImage(sprite);
+        UnloadImage(sprite);
         if (!a.cat.id) return false;
     }
 
@@ -74,13 +99,14 @@ bool LoadRenderAssets(RenderAssets *assets, bool hasSprites)
     SetTextureWrap(a.wall, TEXTURE_WRAP_REPEAT);
 
     // Raylib can fall back to its default shader if compilation fails.
-    a.wallShader = LoadTunedShader(path, "src/tuning/wall.glsl");
+    a.wallShader = LoadArtworkShader(path, "src/artwork/wall.glsl");
     if (!IsShaderValid(a.wallShader) || a.wallShader.id == rlGetShaderIdDefault())
     {
         TraceLog(LOG_ERROR, "Could not load %s", path);
         UnloadRenderAssets(a);
         return false;
     }
+    a.wallSignals = FindSignalUniforms(a.wallShader);
     a.enabledLoc = GetShaderLocation(a.wallShader, "effectsEnabled");
     a.distortionLoc = GetShaderLocation(a.wallShader, "distortion");
     a.wavesLoc = GetShaderLocation(a.wallShader, "waves");
@@ -90,13 +116,14 @@ bool LoadRenderAssets(RenderAssets *assets, bool hasSprites)
     SetShaderValue(a.wallShader, GetShaderLocation(a.wallShader, "wallGeometry"),
                    wallGeometry, SHADER_UNIFORM_VEC2);
     path = "src/operations/shaders/ground.fs";
-    a.groundShader = LoadTunedShader(path, "src/tuning/ground.glsl");
+    a.groundShader = LoadArtworkShader(path, "src/artwork/ground.glsl");
     if (!IsShaderValid(a.groundShader) || a.groundShader.id == rlGetShaderIdDefault())
     {
         TraceLog(LOG_ERROR, "Could not load %s", path);
         UnloadRenderAssets(a);
         return false;
     }
+    a.groundSignals = FindSignalUniforms(a.groundShader);
     a.cameraLoc = GetShaderLocation(a.groundShader, "camera");
     a.groundLoc = GetShaderLocation(a.groundShader, "ground");
 

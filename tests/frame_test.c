@@ -1,43 +1,27 @@
 #include "../src/frame.h"
 #include <assert.h>
+#include <math.h>
 
-static void CheckControls(void)
+static void CheckSignals(void)
 {
     Map map = {.width = 8, .height = 8};
     Player player = CreatePlayer();
-    Composition initial = CreateComposition(42);
-    Composition c = initial;
-    c.params.skyMode = SKY_JULIA;
-    FrameInput input = {
-        .visual = {.scaleOrDrift = 1, .toggleWall = true, .fov = -1},
-        .rotationSpeed = 1
-    };
-    UpdateFrame(&player, &c, &map, input, 0.1f);
-    assert(c.params.ground.scale > initial.params.ground.scale);
-    assert(c.params.sky.colorHz == initial.params.sky.colorHz);
-    assert(c.params.wall.enabled != initial.params.wall.enabled);
-    assert(c.params.fov < initial.params.fov);
-    assert(player.movement.rotationSpeed > CreateMovementParameters().rotationSpeed);
+    Composition c = CreateComposition(42);
+    UpdateFrame(&player, &c, &map, (PlayerInput){.turn = 1, .jump = true}, 0.1f);
 
-    // Switch before applying this frame's control direction.
-    float scale = c.params.ground.scale;
-    input = (FrameInput){.visual = {.switchPanel = true, .scaleOrDrift = 1}};
-    UpdateFrame(&player, &c, &map, input, 0.1f);
-    assert(c.params.sky.colorHz > initial.params.sky.colorHz);
-    assert(c.params.ground.scale == scale);
+    assert(fabs(c.signals.time - 0.1) < 0.00001);
+    assert(c.signals.seed == 42);
+    assert(c.signals.speed == 0 && c.signals.distance == 0);
+    assert(c.signals.heading == player.angle && player.angle > 0);
+    assert(c.signals.height == player.elevation && player.elevation > 0);
+    assert(fabsf(c.signals.verticalSpeed * 0.1f - player.elevation) < 0.00001f);
+    assert(c.signals.pulse >= 0 && c.signals.pulse <= 1);
 
-    // Reset overrides tuning keys but movement still runs.
-    input = (FrameInput){.reset = true, .resetSeed = 17, .rotationSpeed = 1,
-                         .visual = {.toggleWall = true}, .player = {.forward = 1}};
-    float x = player.position.x;
-    UpdateFrame(&player, &c, &map, input, 0.1f);
-    assert(player.position.x > x);
-    assert(player.movement.rotationSpeed == CreateMovementParameters().rotationSpeed);
-    assert(c.skySeed == 17 && c.params.editGround);
-    assert(c.params.skyMode == initial.params.skyMode);
-    assert(c.params.wall.enabled == initial.params.wall.enabled);
-    assert(c.params.sky.colorHz == initial.params.sky.colorHz);
-    assert(c.params.ground.scale == initial.params.ground.scale);
+    Composition paused = c;
+    UpdateFrame(&player, &c, &map, (PlayerInput){0}, 0);
+    assert(c.signals.time == paused.signals.time);
+    assert(c.signals.distance == paused.signals.distance);
+    assert(c.signals.speed == 0 && c.signals.verticalSpeed == 0);
 }
 
 static void CheckTravel(void)
@@ -47,24 +31,29 @@ static void CheckTravel(void)
     player.position.x = map.width * TILE_SIZE - PLAYER_RADIUS;
     Composition blocked = CreateComposition(7);
     Composition sliding = blocked;
-    Composition idle = AdvanceComposition(blocked, 0.1f, 0, 0);
-    FrameInput input = {.player = {.forward = 1}};
+    Composition idle = AdvanceComposition(blocked, 0.1f, 0, 0, 0);
+    PlayerInput input = {.forward = 1};
     UpdateFrame(&player, &blocked, &map, input, 0.1f);
     assert(blocked.groundDrift == idle.groundDrift && blocked.skyDrift == idle.skyDrift);
+    assert(blocked.signals.distance == 0 && blocked.signals.speed == 0);
 
     Vector2 before = player.position;
-    input.player.strafe = 1;
+    input.strafe = 1;
     UpdateFrame(&player, &sliding, &map, input, 0.1f);
     assert(player.position.x == before.x && player.position.y > before.y);
     float travel = player.position.y - before.y;
-    Composition expected = AdvanceComposition(CreateComposition(7), 0.1f, travel, 0);
+    Composition expected = AdvanceComposition(CreateComposition(7), 0.1f, travel, 0, 0);
     assert(sliding.groundDrift == expected.groundDrift && sliding.groundDrift > idle.groundDrift);
     assert(sliding.skyDrift == expected.skyDrift && sliding.skyDrift > idle.skyDrift);
+    assert(sliding.signals.distance == travel && sliding.signals.speed == travel / 0.1f);
+
+    UpdateFrame(&player, &sliding, &map, input, 0.1f);
+    assert(sliding.signals.distance > travel);
 }
 
 int main(void)
 {
-    CheckControls();
+    CheckSignals();
     CheckTravel();
     return 0;
 }

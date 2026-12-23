@@ -2,9 +2,35 @@ use crate::{
     Color, TILE_SIZE,
     noise::{grid_seed, unit_noise},
     projection::{Projection, UpperPlane},
-    ripple_tuning::*,
     waves::RadialWave,
 };
+
+// Fixed elevation above the level's zero-height floor, in tiles.
+pub(super) const PLANE_HEIGHT_TILES: f32 = 6.0;
+const IMPACT_CELL_TILES: f32 = 2.6;
+
+// Fade distant rings before they become thinner than the sky texture can show.
+const FADE_START_TILES: f32 = 5.0;
+const FADE_END_TILES: f32 = 12.0;
+
+// Seconds. Each cell spawns one impact per interval, with staggered starts.
+const BURST_INTERVAL: f64 = 4.3;
+const LIFETIME: f32 = 10.8;
+const EXPANSION_SPEED: f32 = 1.25; // tiles per second
+const RING_SPACING: f32 = 0.31; // tiles
+const TRAIL_WIDTH: f32 = 0.95;
+const FRONT_WIDTH: f32 = 0.115;
+
+// The impact scatters bright pixels before the rings spread.
+const FLASH_DURATION: f32 = 0.30;
+const FLASH_RADIUS: f32 = 0.43; // tiles
+const FLASH_STRENGTH: f32 = 2.1;
+const GRAIN: f32 = 0.48;
+const GRAIN_CELLS: f32 = 48.0; // speckles per tile
+
+// Anything below the first threshold is black.
+const THRESHOLDS: [f32; 4] = [0.075, 0.18, 0.34, 0.64];
+const PALETTE: [u8; 5] = [0, 40, 102, 189, 255];
 
 struct Burst {
     x: f32,

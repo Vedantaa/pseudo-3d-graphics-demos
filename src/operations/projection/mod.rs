@@ -1,6 +1,6 @@
 use crate::{
-    Rectangle, TILE_SIZE, Vector2, projection_tuning::EYE_HEIGHT_TILES,
-    wall_tuning::WALL_HEIGHT_TILES,
+    Rectangle, TILE_SIZE, Vector2, settings::projection::EYE_HEIGHT_TILES,
+    settings::walls::WALL_HEIGHT_TILES,
 };
 use std::ffi::c_int;
 

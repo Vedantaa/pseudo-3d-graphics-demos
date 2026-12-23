@@ -1,11 +1,47 @@
-use super::ripples::{Ripples, WaterPoint};
+use super::ripples::{PLANE_HEIGHT_TILES, Ripples, WaterPoint};
 use crate::{
     Color, TILE_SIZE,
     noise::{smoothstep, value_noise},
-    oil_tuning::*,
     projection::Projection,
-    ripple_tuning::PLANE_HEIGHT_TILES,
+    signals::Signals,
 };
+
+// Planar coordinates use tiles. Noise scales use cells per tile.
+const DRIFT: [f32; 2] = [0.048, -0.027]; // tiles per second
+const WARP_SCALE: f32 = 0.39;
+const WARP_STRENGTH: f32 = 1.75; // tiles
+const PATCH_SCALE: f32 = 0.58;
+const DETAIL_SCALE: f32 = 1.57;
+const DETAIL_WEIGHT: f32 = 0.32;
+const COVERAGE: [f32; 2] = [0.43, 0.65]; // starts and reaches full coverage
+
+// Thickness is expressed in approximate colour cycles at normal incidence.
+const THICKNESS_SCALE: f32 = 0.74; // cells per tile
+const BASE_THICKNESS: f32 = 1.0;
+const THICKNESS_RANGE: f32 = 3.2;
+const REFRACTIVE_INDEX: f32 = 1.43;
+const WAVE_HEIGHT: f32 = 0.054; // surface displacement in tiles
+const RING_HIGHLIGHT: f32 = 0.30;
+
+// Keep the pools dim and use thin streaks for the strongest colours.
+const SURFACE_LIGHT: f32 = 0.8;
+const STREAK_LIGHT: f32 = 0.94;
+const STREAKS_PER_CYCLE: u32 = 5; // whole streak cycles per palette cycle
+const STREAK_WIDTH: f32 = 0.44; // fraction of a palette cycle
+const PALETTE: [[u8; 3]; 7] = [
+    [74, 35, 136],
+    [202, 72, 174],
+    [232, 153, 74],
+    [197, 200, 105],
+    [66, 207, 165],
+    [34, 117, 164],
+    [43, 58, 121],
+];
+
+// Evaluate once per frame. Use signals.distance here for travel-driven drift.
+fn drift(signals: Signals) -> [f32; 2] {
+    DRIFT.map(|rate| (signals.time * f64::from(rate)) as f32)
+}
 
 pub(super) struct OilSky {
     surface: Ripples,
@@ -17,11 +53,12 @@ pub(super) struct OilSky {
 }
 
 impl OilSky {
-    pub(super) fn new(seed: u32, time: f64, view: Projection) -> Self {
+    pub(super) fn new(signals: Signals, view: Projection) -> Self {
+        let Signals { seed, time, .. } = signals;
         Self {
             surface: Ripples::new(seed, time, view),
             seed,
-            drift: DRIFT.map(|rate| (time * f64::from(rate)) as f32),
+            drift: drift(signals),
             eye_x: view.origin.x / TILE_SIZE,
             eye_y: view.origin.y / TILE_SIZE,
             rise: PLANE_HEIGHT_TILES - view.eye() / TILE_SIZE,

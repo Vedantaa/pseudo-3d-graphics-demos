@@ -7,6 +7,6 @@
 
 // Advance one frame without a window. Only the player and composition change.
 void UpdateFrame(Player *player, Composition *composition, const Map *map,
-                 FrameInput input, float dt);
+                 PlayerInput input, float dt);
 
 #endif

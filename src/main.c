@@ -1,6 +1,7 @@
 #include "raylib.h"
 #include "frame.h"
 #include "renderer/renderer.h"
+#include "artwork/scene.h"
 
 int main(int argc, char **argv)
 {
@@ -21,12 +22,12 @@ int main(int argc, char **argv)
     Player player = CreatePlayer();
     player.position = (Vector2){(map.spawnX + 0.5f) * TILE_SIZE,
                                 (map.spawnY + 0.5f) * TILE_SIZE};
-    Composition composition = CreateComposition(RandomSkySeed());
+    Composition composition = CreateComposition(ARTWORK_SEED);
 
     while (!WindowShouldClose())
     {
         const float dt = GetFrameTime();
-        const FrameInput input = ReadFrameInput();
+        const PlayerInput input = ReadPlayerInput();
         UpdateFrame(&player, &composition, &map, input, dt);
         DrawFrame(&map, player, composition, assets);
     }

@@ -1,3 +1,4 @@
+#include <stddef.h>
 #include "../src/operations/terrain/terrain.h"
 #include "../src/player/player.h"
 #include <assert.h>
@@ -115,7 +116,7 @@ static void CheckProjection(void)
     map.tiles[0][5] = 3;
     GroundSpan spans[240];
     RayLayers walls;
-    int count = CastViewRay(&map, view, 0, 0, &walls, spans);
+    int count = CastViewRay(&map, view, 0, 0, &walls, spans, NULL, 0, NULL);
     assert(walls.count == 2 && walls.hits[0].distance == 160);
     assert(count == 3);
     assert(spans[0].top == 205); // Flat surface at distance 96
@@ -136,14 +137,14 @@ static void CheckProjection(void)
     // Raising the eye and halving the focal distance changes both dry surfaces.
     Projection wide = view;
     wide.distance = 32;
-    count = CastViewRay(&map, wide, 0, 0, &walls, spans);
+    count = CastViewRay(&map, wide, 0, 0, &walls, spans, NULL, 0, NULL);
     assert(count == 3 && spans[0].projectionScale == 69 && spans[2].projectionScale == 64);
 
     // Water changes colour with time while the shoreline stays fixed.
     map.ground[0][2] = -1;
     GroundSpan later[240];
-    count = CastViewRay(&map, view, 0, 0, &walls, spans);
-    int next = CastViewRay(&map, view, 0, AdvanceWater(0, 0.5f), &walls, later);
+    count = CastViewRay(&map, view, 0, 0, &walls, spans, NULL, 0, NULL);
+    int next = CastViewRay(&map, view, 0, AdvanceWater(0, 0.5f), &walls, later, NULL, 0, NULL);
     assert(count > 3 && next > 3);
     assert(spans[0].projectionScale == 138);
     assert(spans[count - 1].top == later[next - 1].top);

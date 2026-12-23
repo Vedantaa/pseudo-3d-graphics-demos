@@ -2,6 +2,7 @@
 #define TERRAIN_H
 
 #include "../raycaster/raycaster.h"
+#include "../sprite/sprite.h"
 #include "../projection/projection.h"
 
 float GroundHeight(const Map *map, Vector2 position);
@@ -20,7 +21,9 @@ typedef struct
     float projectionScale; // Divide by rows below horizon for depth in tiles, zero for solid spans
 } GroundSpan;
 
+// Sprites are sorted far to near. Supply one output clip row per sprite.
 int CastViewRay(const Map *map, Projection view, float angle, float waterPhase,
-                RayLayers *walls, GroundSpan *spans);
+                RayLayers *walls, GroundSpan *spans,
+                const ProjectedSprite *sprites, int spriteCount, int *clipRows);
 
 #endif

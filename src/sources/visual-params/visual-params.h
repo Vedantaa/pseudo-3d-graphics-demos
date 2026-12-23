@@ -1,7 +1,6 @@
 #ifndef VISUAL_PARAMS_H
 #define VISUAL_PARAMS_H
 #include <stdbool.h>
-#include "../input/input.h"
 #include "../../operations/terrain/texture.h"
 #include "../../operations/sky/sky.h"
 
@@ -21,10 +20,8 @@ typedef struct
     SkyParameters sky;
     GroundParameters ground;
     SkyMode skyMode;
-    bool editGround;
 } VisualParameters;
 
 VisualParameters CreateVisualParameters(void);
-VisualParameters UpdateVisualParameters(VisualParameters pars, VisualInput input, float dt);
 
 #endif

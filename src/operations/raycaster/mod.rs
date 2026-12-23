@@ -1,4 +1,5 @@
-use crate::wall_tuning::{DEFAULT_SUN_X, DEFAULT_SUN_Y, SUN_RISE, SUN_X, SUN_Y, WALL_HEIGHT_TILES};
+use crate::artwork::wall::{DEFAULT_SUN_X, DEFAULT_SUN_Y, SUN_RISE, SUN_X, SUN_Y};
+use crate::settings::walls::WALL_HEIGHT_TILES;
 use crate::{Map, TILE_SIZE, Vector2};
 
 #[repr(C)]

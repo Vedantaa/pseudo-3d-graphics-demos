@@ -36,12 +36,12 @@ static void CheckClouds(void)
     initial.params.skyMode = SKY_CLOUDS;
     Sky start = ComposeSky(initial);
     Sky other = start;
-    other.seed++;
+    other.signals.seed++;
     assert(Difference(start, other) > 128);
-    Sky idle = ComposeSky(AdvanceComposition(initial, 1, 0, 0));
-    Sky walk = ComposeSky(AdvanceComposition(initial, 1, TILE_SIZE, 0));
-    Sky turn = ComposeSky(AdvanceComposition(initial, 1, 0, PI / 2));
-    Sky loop = ComposeSky(AdvanceComposition(initial, 1, 0, 2 * PI));
+    Sky idle = ComposeSky(AdvanceComposition(initial, 1, 0, 0, 0));
+    Sky walk = ComposeSky(AdvanceComposition(initial, 1, TILE_SIZE, 0, 0));
+    Sky turn = ComposeSky(AdvanceComposition(initial, 1, 0, PI / 2, 0));
+    Sky loop = ComposeSky(AdvanceComposition(initial, 1, 0, 2 * PI, 0));
     assert(Difference(start, start) == 0);
     assert(Difference(start, idle) > 128);
     assert(Difference(idle, walk) > 128);
@@ -52,8 +52,8 @@ static void CheckClouds(void)
     Sky later = start;
     later.drift = AdvanceSkyDrift(start.drift, 0.1f, 10, 0);
     assert(Difference(start, later) > 128);
-    Composition split = AdvanceComposition(initial, 0.5f, TILE_SIZE / 2, 0);
-    split = AdvanceComposition(split, 0.5f, TILE_SIZE / 2, 0);
+    Composition split = AdvanceComposition(initial, 0.5f, TILE_SIZE / 2, 0, 0);
+    split = AdvanceComposition(split, 0.5f, TILE_SIZE / 2, 0, 0);
     assert(fabsf(ComposeSky(split).drift - walk.drift) < 0.0001f);
     assert(AdvanceSkyDrift(walk.drift, 1, 0, TILE_SIZE) == walk.drift);
 }
@@ -64,23 +64,15 @@ static void CheckJulia(void)
     initial.params.skyMode = SKY_JULIA;
     Sky start = ComposeSky(initial);
     assert(start.mode == SKY_JULIA);
-    Sky idle = ComposeSky(AdvanceComposition(initial, 1, 0, 0));
-    Sky walk = ComposeSky(AdvanceComposition(initial, 1, TILE_SIZE, 0));
-    Sky turn = ComposeSky(AdvanceComposition(initial, 1, 0, PI / 4));
-    Sky loop = ComposeSky(AdvanceComposition(initial, 1, 0, 2 * PI));
+    Sky idle = ComposeSky(AdvanceComposition(initial, 1, 0, 0, 0));
+    Sky walk = ComposeSky(AdvanceComposition(initial, 1, TILE_SIZE, 0, 0));
+    Sky turn = ComposeSky(AdvanceComposition(initial, 1, 0, PI / 4, 0));
+    Sky loop = ComposeSky(AdvanceComposition(initial, 1, 0, 2 * PI, 0));
     assert(Difference(start, idle) > 128);
     assert(Difference(idle, walk) > 128);
     assert(Difference(idle, turn) > 128);
     assert(Difference(idle, loop) == 0);
-    VisualInput toggle = {.toggleSky = true};
-    initial.params = UpdateVisualParameters(initial.params, toggle, 0);
-    assert(ComposeSky(initial).mode == SKY_CLOUDS);
-    initial.params = UpdateVisualParameters(initial.params, toggle, 0);
-    assert(ComposeSky(initial).mode == SKY_RIPPLES);
-    initial.params = UpdateVisualParameters(initial.params, toggle, 0);
-    assert(ComposeSky(initial).mode == SKY_OIL);
-    initial.params = UpdateVisualParameters(initial.params, toggle, 0);
-    assert(Difference(start, ComposeSky(initial)) == 0);
+
 }
 
 static void CheckRipples(void)
@@ -95,7 +87,7 @@ static void CheckRipples(void)
         .distance = ProjectionDistance(768, 155)
     };
     const Sky start = ComposeSky(initial);
-    const Sky animated = ComposeSky(AdvanceComposition(initial, 0.5f, 0, 0));
+    const Sky animated = ComposeSky(AdvanceComposition(initial, 0.5f, 0, 0, 0));
     Projection turnedView = view;
     turnedView.angle = 2 * PI;
     PaintSky(start, view, first, WIDTH, HEIGHT);
@@ -152,7 +144,7 @@ static void CheckOil(void)
     assert(colour > WIDTH && black > WIDTH);
     Color horizon = SkyColor(oil, view, 0.5f, 1.0f);
     assert(horizon.r == 0 && horizon.g == 0 && horizon.b == 0);
-    Sky later = ComposeSky(AdvanceComposition(initial, 0.5f, 0.0f, 0.0f));
+    Sky later = ComposeSky(AdvanceComposition(initial, 0.5f, 0.0f, 0.0f, 0));
     assert(DifferenceAt(oil, view, later, view) > 128);
     Projection moved = view;
     moved.origin.y += TILE_SIZE;
@@ -162,19 +154,23 @@ static void CheckOil(void)
     assert(DifferenceAt(oil, view, oil, turned) == 0);
 }
 
-static void CheckTuning(void)
+static void CheckCustom(void)
 {
-    SkyParameters sky = AdjustSky(SkyDefaults(), (SkyParameters){1, 1, 1, 1, 1, 1}, 100);
-    assert(sky.colorHz == 1 && sky.bands == 8 && sky.amplitude == 1);
-    assert(sky.pulseHz == 1 && sky.pulseDepth == 1 && sky.phaseOffset == 2 * PI);
-    sky = AdjustSky(sky, (SkyParameters){-1, -1, -1, -1, -1, -1}, 100);
-    assert(sky.colorHz == -1 && sky.bands == 0 && sky.amplitude == 0);
-    assert(sky.pulseHz == 0 && sky.pulseDepth == 0 && sky.phaseOffset == 0);
+    Composition initial = CreateComposition(17);
+    assert(initial.params.skyMode == ArtworkSkyMode());
+    initial.params.skyMode = SKY_CUSTOM;
+    Sky frame = ComposeSky(AdvanceComposition(initial, 0.25f, TILE_SIZE, 0, 0));
+    Projection view = {0};
+    Color direct = SkyColor(frame, view, 0.5f, 0.5f);
+    Color painted;
+    PaintSky(frame, view, &painted, 1, 1);
+    assert(painted.r == direct.r && painted.g == direct.g &&
+           painted.b == direct.b && painted.a == direct.a);
 }
 
 int main(void)
 {
-    CheckTuning();
+    CheckCustom();
     CheckClouds();
     CheckJulia();
     CheckRipples();
@@ -182,18 +178,18 @@ int main(void)
     Composition v = CreateComposition(0);
     v.params.skyMode = SKY_CLOUDS;
     v.params.sky = (SkyParameters){.colorHz = 0.25f, .amplitude = 1, .bands = 1};
-    v = AdvanceComposition(v, 1, 0, 0);
+    v = AdvanceComposition(v, 1, 0, 0, 0);
     v.params.sky.colorHz = -0.25f;
-    v = AdvanceComposition(v, 1, 0, 0);
+    v = AdvanceComposition(v, 1, 0, 0, 0);
     assert(fabsf(v.colorPhase) < 0.0001f);
     assert(fabsf(ComposeSky(v).drift) < 0.0001f);
 
     v.params.sky = (SkyParameters){.pulseHz = 0.25f, .pulseDepth = 0.5f};
     assert(SkyColor(ComposeSky(v), (Projection){0}, 0, 0).r == 127);
-    v = AdvanceComposition(v, 2, 0, 0);
+    v = AdvanceComposition(v, 2, 0, 0, 0);
     Color dim = SkyColor(ComposeSky(v), (Projection){0}, 0, 1);
     assert(dim.r == 63 && dim.g == dim.r && dim.b == dim.r);
-    v = AdvanceComposition(v, 2, 0, 0);
+    v = AdvanceComposition(v, 2, 0, 0, 0);
     assert(SkyColor(ComposeSky(v), (Projection){0}, 0, 0).r == 127);
     return 0;
 }

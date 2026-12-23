@@ -20,6 +20,6 @@ Vector2 SpriteCenter(const Map *map, int index);
 int ProjectSprites(const Map *map, Projection projection, Vector2 imageSize,
                    ProjectedSprite visible[MAX_SPRITES]);
 SpriteStrip ClipSprite(ProjectedSprite sprite, Vector2 imageSize,
-                       float x, int stripWidth, float wallDepth);
+                       float x, int stripWidth, float wallDepth, int clipRow);
 
 #endif
