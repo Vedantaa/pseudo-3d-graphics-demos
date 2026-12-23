@@ -1,20 +1,22 @@
 use crate::TILE_SIZE;
 
+use crate::terrain_tuning::*;
+
 #[repr(C)]
 pub struct GroundParameters {
-    scale: f32,
-    contrast: f32,
-    speed: f32,
-    response: f32,
+    pub(crate) scale: f32,
+    pub(crate) contrast: f32,
+    pub(crate) speed: f32,
+    pub(crate) response: f32,
 }
 
 #[unsafe(export_name = "GroundDefaults")]
 pub extern "C" fn defaults() -> GroundParameters {
     GroundParameters {
-        scale: 2.4,
-        contrast: 1.0,
-        speed: 0.32,
-        response: 0.42,
+        scale: DEFAULT_SCALE,
+        contrast: DEFAULT_CONTRAST,
+        speed: DEFAULT_SPEED,
+        response: DEFAULT_RESPONSE,
     }
 }
 
@@ -28,10 +30,12 @@ pub extern "C" fn adjust(
     response: f32,
     dt: f32,
 ) -> GroundParameters {
-    ground.scale = (ground.scale + scale * dt * 2.0).clamp(0.25, 12.0);
-    ground.contrast = (ground.contrast + contrast * dt * 0.5).clamp(0.0, 2.0);
-    ground.speed = (ground.speed + speed * dt * 0.5).clamp(0.0, 3.0);
-    ground.response = (ground.response + response * dt * 0.5).clamp(0.0, 3.0);
+    ground.scale = (ground.scale + scale * dt * SCALE_RATE).clamp(SCALE_RANGE.0, SCALE_RANGE.1);
+    ground.contrast =
+        (ground.contrast + contrast * dt * CONTRAST_RATE).clamp(CONTRAST_RANGE.0, CONTRAST_RANGE.1);
+    ground.speed = (ground.speed + speed * dt * SPEED_RATE).clamp(SPEED_RANGE.0, SPEED_RANGE.1);
+    ground.response =
+        (ground.response + response * dt * RESPONSE_RATE).clamp(RESPONSE_RANGE.0, RESPONSE_RANGE.1);
     ground
 }
 

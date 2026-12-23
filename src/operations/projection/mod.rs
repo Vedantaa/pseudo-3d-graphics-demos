@@ -1,4 +1,7 @@
-use crate::{Rectangle, Vector2};
+use crate::{
+    Rectangle, TILE_SIZE, Vector2, projection_tuning::EYE_HEIGHT_TILES,
+    wall_tuning::WALL_HEIGHT_TILES,
+};
 use std::ffi::c_int;
 
 #[repr(C)]
@@ -34,9 +37,14 @@ pub extern "C" fn project_height(height: f32, distance: f32, depth: f32) -> f32 
     height * distance / depth.max(0.01)
 }
 
+#[unsafe(export_name = "EyeHeightTiles")]
+pub extern "C" fn eye_height_tiles() -> f32 {
+    EYE_HEIGHT_TILES
+}
+
 impl Projection {
     pub fn eye(&self) -> f32 {
-        2.0 * crate::TILE_SIZE + self.elevation
+        EYE_HEIGHT_TILES * TILE_SIZE + self.elevation
     }
 
     pub fn row(&self, elevation: f32, depth: f32) -> f32 {
@@ -77,7 +85,7 @@ pub extern "C" fn project_wall(
     depth: f32,
     clip_bottom: f32,
 ) -> Rectangle {
-    let roof = height as f32 * crate::TILE_SIZE * 4.0;
+    let roof = height as f32 * crate::TILE_SIZE * WALL_HEIGHT_TILES;
     let top = p.row(roof, depth).max(p.view.y);
     let bottom = p.row(0.0, depth).min(clip_bottom);
     Rectangle {

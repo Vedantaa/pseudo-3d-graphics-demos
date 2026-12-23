@@ -5,77 +5,10 @@
 #include "../operations/raycaster/raycaster.h"
 #include "../operations/sky/sky.h"
 #include "../operations/sprite/sprite.h"
-#include "../sources/visual-params/visual-params.h"
+#include "../operations/wall/wall.h"
 #include <math.h>
-#include <stddef.h>
 
 #define MAP_PANEL_SIZE 512
-
-void UnloadRenderAssets(RenderAssets assets)
-{
-    if (assets.wallShader.id && assets.wallShader.id != rlGetShaderIdDefault())
-        UnloadShader(assets.wallShader);
-    if (assets.groundShader.id && assets.groundShader.id != rlGetShaderIdDefault())
-        UnloadShader(assets.groundShader);
-    if (assets.sky.id) UnloadTexture(assets.sky);
-    if (assets.wall.id) UnloadTexture(assets.wall);
-    if (assets.cat.id) UnloadTexture(assets.cat);
-}
-
-bool LoadRenderAssets(RenderAssets *assets, bool hasSprites)
-{
-    const char *path = "src/operations/shaders/wall.fs";
-    RenderAssets a = {0};
-    if (hasSprites)
-    {
-        a.cat = LoadTexture("assets/sprites/cat-eff.png");
-        if (!a.cat.id) return false;
-    }
-
-    a.wall = LoadTexture("assets/walls/wall.png");
-    if (!a.wall.id)
-    {
-        UnloadRenderAssets(a);
-        return false;
-    }
-    SetTextureWrap(a.wall, TEXTURE_WRAP_REPEAT);
-
-    // Raylib can fall back to its default shader if compilation fails.
-    a.wallShader = LoadShader(NULL, path);
-    if (!IsShaderValid(a.wallShader) || a.wallShader.id == rlGetShaderIdDefault())
-    {
-        TraceLog(LOG_ERROR, "Could not load %s", path);
-        UnloadRenderAssets(a);
-        return false;
-    }
-    a.enabledLoc = GetShaderLocation(a.wallShader, "effectsEnabled");
-    a.distortionLoc = GetShaderLocation(a.wallShader, "distortion");
-    a.wavesLoc = GetShaderLocation(a.wallShader, "waves");
-    a.solarisationLoc = GetShaderLocation(a.wallShader, "solarisation");
-    path = "src/operations/shaders/ground.fs";
-    a.groundShader = LoadShader(NULL, path);
-    if (!IsShaderValid(a.groundShader) || a.groundShader.id == rlGetShaderIdDefault())
-    {
-        TraceLog(LOG_ERROR, "Could not load %s", path);
-        UnloadRenderAssets(a);
-        return false;
-    }
-    a.cameraLoc = GetShaderLocation(a.groundShader, "camera");
-    a.groundLoc = GetShaderLocation(a.groundShader, "ground");
-
-    // The soft cloud field needs fewer samples than the foreground.
-    Image sky = GenImageColor(192, 90, BLACK);
-    a.sky = LoadTextureFromImage(sky);
-    UnloadImage(sky);
-    if (!a.sky.id)
-    {
-        UnloadRenderAssets(a);
-        return false;
-    }
-    SetTextureFilter(a.sky, TEXTURE_FILTER_BILINEAR);
-    *assets = a;
-    return true;
-}
 
 static void BeginWallShader(RenderAssets assets, WallParameters wall)
 {
@@ -211,7 +144,7 @@ static void DrawWallColumn(const Map *map, Projection projection, int strip,
             Color tint = CalculateWallColor(depth);
             // Opaque walls use vertex alpha to send a shadow height per strip.
             float shadow = WallShadowHeight(map, hit->position);
-            tint.a = (unsigned char)roundf(255 * shadow / (4 * TILE_MAX_HEIGHT));
+            tint.a = (unsigned char)roundf(255 * shadow / assets.wallShadowRange);
             DrawTexturePro(assets.wall, source, wall, (Vector2){0}, 0, tint);
             clipBottom = wall.y;
         }

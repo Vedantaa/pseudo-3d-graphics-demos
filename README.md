@@ -35,10 +35,10 @@ and generates a new cloud pattern.
 | K / L | | Pulse depth |
 
 Set both ground speed and movement response to zero to freeze the pattern
-in world space. Tune ground defaults in `src/operations/terrain/texture.rs`
-and the slate and chalk colors in `src/operations/shaders/ground.fs`.
-Sky defaults, wind, tint and movement response live in
-`src/operations/sky/mod.rs`.
+in world space. Tune ground and sky values in `src/tuning/`.
+The GLSL tuning files are loaded when the demo starts, so restart after
+editing them. Rust operation values are compiled into the demo and require
+a rebuild.
 
 ## Jumping
 
@@ -48,7 +48,7 @@ starting position, try **Shift + W + Space** to clear the first puddle.
 Walk off the side of a high stair to fall, or jump to reach a low ledge. Solid walls always
 block movement.
 
-Tune launch speed and gravity in `src/operations/jump/mod.rs`. The current
+Tune launch speed and gravity in `src/tuning/jump.rs`. The current
 arc rises 36 world units and lasts 0.6 seconds on level ground. Keep the
 eye at the peak below the top of a standard wall, even from the highest step.
 
@@ -68,7 +68,7 @@ so you can walk back up.
 For example, `P.~.abccba.` crosses water and climbs to a two-tile landing.
 
 Tune step height, puddle depth, camera speed and ripple frequency in
-`src/operations/terrain/mod.rs`. Collision uses the ground underfoot while
+`src/tuning/terrain.rs`. Collision uses the ground underfoot while
 the camera eases to the new height. Ground spans and wall hits share one
 ray traversal. Keep the highest landing below the lowest camera eye height.
 
@@ -92,10 +92,17 @@ Install GCC, Make, raylib with its development files, and Rust 1.85+ with Cargo.
 Run `make run` from the repository root or `make test` for the C test suite.
 Use `make operations` to build just the Rust static library.
 
-C owns the map, input, and raylib rendering. CPU operations
-pair a C header with a Rust implementation in `src/operations/<module>/mod.rs`.
-GPU operations live in `src/operations/shaders/`. Tune wall distortion, wave
-count and solarisation in `CreateVisualParameters()`. The renderer passes
-these values to `wall.fs` once per frame.
-Keep the shared layouts in `lib.rs` synchronized with raylib and
-`src/sources/map/map.h`, including map dimensions, sprite capacity, and tile size.
+## Where to make changes
+
+- **Live inputs** come from `src/sources/input/`. The parameter modules under
+  `src/sources/` update live values from signed directions and button presses.
+- **Artistic tuning** lives in `src/tuning/`. Edit `movement.h` and `visual.h`
+  for C defaults and control limits, including wall FX. The Rust files hold
+  values for jump, projection, sky, terrain and walls. Rebuild after changing
+  C or Rust. Restart to reload `ground.glsl` and `wall.glsl`.
+- **Calculations** live in `src/operations/`. Each CPU operation pairs a Rust
+  implementation with a C header. Keep shared layouts in `lib.rs` aligned
+  with raylib and `src/sources/map/map.h`. Pixel effects live in `shaders/`.
+
+`src/frame.c` connects the player and composition without a window. The
+renderer loads assets and sends the resulting values to raylib.

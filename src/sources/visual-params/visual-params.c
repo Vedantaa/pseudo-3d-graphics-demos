@@ -1,20 +1,17 @@
 #include "visual-params.h"
-#include "raylib.h"
-#include "../../operations/sky/sky.h"
+#include "../../tuning/visual.h"
 #include <math.h>
-
-// Default parameters
 
 VisualParameters CreateVisualParameters(void)
 {
     return (VisualParameters){
-        .fov = 155.0f,
-        .stripWidth = 4,
+        .fov = DEFAULT_FOV,
+        .stripWidth = DEFAULT_STRIP_WIDTH,
         .wall = {
-            .enabled = true,
-            .distortion = 0.025f,
-            .waves = 1.0f,
-            .solarisation = 3.0f
+            .enabled = DEFAULT_WALL_FX,
+            .distortion = DEFAULT_DISTORTION,
+            .waves = DEFAULT_WAVES,
+            .solarisation = DEFAULT_SOLARISATION
         },
         .ground = GroundDefaults(),
         .sky = SkyDefaults(),
@@ -22,56 +19,34 @@ VisualParameters CreateVisualParameters(void)
     };
 }
 
-// Keyboard controls
-
-VisualParameters UpdateVisualParameters(VisualParameters pars, float dt)
+VisualParameters UpdateVisualParameters(VisualParameters pars, VisualInput input, float dt)
 {
-    // Field of view
-    if (IsKeyDown(KEY_UP))
-        pars.fov += 30.0f * dt;
+    float fov = pars.fov + input.fov * FOV_RATE * dt;
+    pars.fov = fminf(MAX_FOV, fmaxf(MIN_FOV, fov));
 
-    if (IsKeyDown(KEY_DOWN))
-        pars.fov -= 30.0f * dt;
+    if (input.wider) pars.stripWidth *= 2;
+    if (input.narrower) pars.stripWidth /= 2;
+    if (pars.stripWidth < MIN_STRIP_WIDTH) pars.stripWidth = MIN_STRIP_WIDTH;
+    if (pars.stripWidth > MAX_STRIP_WIDTH) pars.stripWidth = MAX_STRIP_WIDTH;
 
-    if (IsKeyPressed(KEY_T)) pars.wall.enabled = !pars.wall.enabled;
-
-    // Strip width
-    if (IsKeyPressed(KEY_E))
-        pars.stripWidth *= 2;
-
-    if (IsKeyPressed(KEY_Q))
-        pars.stripWidth /= 2;
-
-    if (IsKeyPressed(KEY_TAB)) pars.editGround = !pars.editGround;
+    if (input.toggleWall) pars.wall.enabled = !pars.wall.enabled;
+    if (input.switchPanel) pars.editGround = !pars.editGround;
     if (pars.editGround)
     {
-        pars.ground = AdjustGround(pars.ground,
-            IsKeyDown(KEY_X) - IsKeyDown(KEY_Z),
-            IsKeyDown(KEY_V) - IsKeyDown(KEY_C),
-            IsKeyDown(KEY_N) - IsKeyDown(KEY_B),
-            IsKeyDown(KEY_G) - IsKeyDown(KEY_F), dt);
+        pars.ground = AdjustGround(pars.ground, input.scaleOrDrift, input.contrastOrBands,
+                                   input.speedOrAmplitude, input.responseOrPhase, dt);
     }
     else
     {
         SkyParameters directions = {
-            .colorHz = IsKeyDown(KEY_X) - IsKeyDown(KEY_Z),
-            .bands = IsKeyDown(KEY_V) - IsKeyDown(KEY_C),
-            .amplitude = IsKeyDown(KEY_N) - IsKeyDown(KEY_B),
-            .phaseOffset = IsKeyDown(KEY_G) - IsKeyDown(KEY_F),
-            .pulseHz = IsKeyDown(KEY_J) - IsKeyDown(KEY_H),
-            .pulseDepth = IsKeyDown(KEY_L) - IsKeyDown(KEY_K)
+            .colorHz = input.scaleOrDrift,
+            .bands = input.contrastOrBands,
+            .amplitude = input.speedOrAmplitude,
+            .phaseOffset = input.responseOrPhase,
+            .pulseHz = input.pulseRate,
+            .pulseDepth = input.pulseDepth
         };
         pars.sky = AdjustSky(pars.sky, directions, dt);
     }
-
-    // Parameter limits
-    pars.fov = fminf(175.0f, fmaxf(10.0f, pars.fov));
-
-    if (pars.stripWidth < 1)
-        pars.stripWidth = 1;
-
-    if (pars.stripWidth > 64)
-        pars.stripWidth = 64;
-
     return pars;
 }

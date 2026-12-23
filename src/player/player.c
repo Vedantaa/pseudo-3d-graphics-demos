@@ -11,17 +11,6 @@ Player CreatePlayer(void)
     };
 }
 
-PlayerInput ReadPlayerInput(void)
-{
-    return (PlayerInput){
-        .forward = IsKeyDown(KEY_W) - IsKeyDown(KEY_S),
-        .strafe = IsKeyDown(KEY_D) - IsKeyDown(KEY_A),
-        .turn = IsKeyDown(KEY_RIGHT) - IsKeyDown(KEY_LEFT),
-        .sprint = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT),
-        .jump = IsKeyPressed(KEY_SPACE)
-    };
-}
-
 static float TileDistanceSquared(Vector2 center, int x, int y)
 {
     float nearX = fminf((x + 1) * TILE_SIZE, fmaxf(x * TILE_SIZE, center.x));
@@ -88,7 +77,7 @@ static void TryMoveAxis(Player *player, const Map *map, float distance, bool xAx
 static Player MovePlayer(Player player, PlayerInput input, const Map *map, float dt)
 {
     float length = hypotf(input.forward, input.strafe);
-    float speed = fmaxf(0, player.movement.moveSpeed) * (input.sprint ? 2.0f : 1.0f);
+    float speed = fmaxf(0, player.movement.moveSpeed) * (input.sprint ? SPRINT_MULTIPLIER : 1.0f);
     float distance = length > 0 ? speed * dt : 0;
     int steps = distance > 0 ? (int)ceilf(distance / PLAYER_RADIUS) : 1;
     float scale = length > 0 ? distance / (steps * length) : 0;

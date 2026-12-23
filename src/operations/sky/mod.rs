@@ -1,35 +1,27 @@
 use crate::{Color, TILE_SIZE};
 use std::f32::consts::TAU;
 
-// Rates are cells per unit of drift.
-const SKY_CELLS: i32 = 16;
-const VIEW_CELLS: f32 = 6.0;
-const WIND: f32 = 0.18;
-const CONTRAST: f32 = 0.78;
-const COOL_TINT: f32 = 0.035;
-
-const DRIFT_PER_CYCLE: f32 = 10.0;
-const DRIFT_PER_TILE: f32 = 1.0;
+use crate::sky_tuning::*;
 
 #[repr(C)]
 pub struct SkyParameters {
-    color_hz: f32,
-    pulse_hz: f32,
-    bands: f32,
-    amplitude: f32,
-    pulse_depth: f32,
-    phase_offset: f32,
+    pub(crate) color_hz: f32,
+    pub(crate) pulse_hz: f32,
+    pub(crate) bands: f32,
+    pub(crate) amplitude: f32,
+    pub(crate) pulse_depth: f32,
+    pub(crate) phase_offset: f32,
 }
 
 #[unsafe(export_name = "SkyDefaults")]
 pub extern "C" fn sky_defaults() -> SkyParameters {
     SkyParameters {
-        color_hz: 0.1,
-        pulse_hz: 0.06,
-        bands: 1.0,
-        amplitude: 0.9,
-        pulse_depth: 0.14,
-        phase_offset: 0.0,
+        color_hz: DEFAULT_COLOR_HZ,
+        pulse_hz: DEFAULT_PULSE_HZ,
+        bands: DEFAULT_BANDS,
+        amplitude: DEFAULT_AMPLITUDE,
+        pulse_depth: DEFAULT_PULSE_DEPTH,
+        phase_offset: DEFAULT_PHASE_OFFSET,
     }
 }
 
@@ -41,13 +33,18 @@ pub extern "C" fn adjust_sky(
     dt: f32,
 ) -> SkyParameters {
     let dt = dt.max(0.0);
-    sky.color_hz = (sky.color_hz + directions.color_hz * 0.1 * dt).clamp(-1.0, 1.0);
-    sky.bands = (sky.bands + directions.bands * dt).clamp(0.0, 8.0);
-    sky.amplitude = (sky.amplitude + directions.amplitude * 0.5 * dt).clamp(0.0, 1.0);
-    sky.phase_offset =
-        (sky.phase_offset + directions.phase_offset * 0.5 * TAU * dt).clamp(0.0, TAU);
-    sky.pulse_hz = (sky.pulse_hz + directions.pulse_hz * 0.2 * dt).clamp(0.0, 1.0);
-    sky.pulse_depth = (sky.pulse_depth + directions.pulse_depth * 0.5 * dt).clamp(0.0, 1.0);
+    sky.color_hz = (sky.color_hz + directions.color_hz * COLOR_HZ_RATE * dt)
+        .clamp(COLOR_HZ_RANGE.0, COLOR_HZ_RANGE.1);
+    sky.bands =
+        (sky.bands + directions.bands * BANDS_RATE * dt).clamp(BANDS_RANGE.0, BANDS_RANGE.1);
+    sky.amplitude = (sky.amplitude + directions.amplitude * AMPLITUDE_RATE * dt)
+        .clamp(AMPLITUDE_RANGE.0, AMPLITUDE_RANGE.1);
+    sky.phase_offset = (sky.phase_offset + directions.phase_offset * PHASE_RATE * dt)
+        .clamp(PHASE_RANGE.0, PHASE_RANGE.1);
+    sky.pulse_hz = (sky.pulse_hz + directions.pulse_hz * PULSE_HZ_RATE * dt)
+        .clamp(PULSE_HZ_RANGE.0, PULSE_HZ_RANGE.1);
+    sky.pulse_depth = (sky.pulse_depth + directions.pulse_depth * PULSE_DEPTH_RATE * dt)
+        .clamp(PULSE_DEPTH_RANGE.0, PULSE_DEPTH_RANGE.1);
     sky
 }
 
@@ -99,24 +96,25 @@ fn clouds(seed: u32, x: f32, y: f32, period: i32) -> f32 {
 #[unsafe(export_name = "SkyColor")]
 pub extern "C" fn sky_color(sky: Sky, u: f32, v: f32) -> Color {
     let x = sky.heading / TAU * SKY_CELLS as f32 + (u - 0.5) * VIEW_CELLS;
-    let y = v * sky.bands * 2.5;
+    let y = v * sky.bands * BAND_SPACING;
     let t = sky.drift * WIND;
-    let bank = clouds(sky.seed, x - t, y + 0.31 * t, SKY_CELLS);
+    let bank = clouds(sky.seed, x - t, y + BANK_VERTICAL_WIND * t, SKY_CELLS);
     let billows = clouds(
         sky.seed,
-        2.0 * x - 1.37 * t,
-        2.3 * y - 0.5 * t + 19.0,
-        SKY_CELLS * 2,
+        BILLOW_HORIZONTAL_SCALE as f32 * x - BILLOW_HORIZONTAL_WIND * t,
+        BILLOW_VERTICAL_SCALE * y + BILLOW_VERTICAL_WIND * t + BILLOW_OFFSET,
+        SKY_CELLS * BILLOW_HORIZONTAL_SCALE,
     );
     let wisps = clouds(
         sky.seed,
-        5.0 * x - 3.2 * t,
-        6.1 * y + bank + 43.0,
-        SKY_CELLS * 5,
+        WISP_HORIZONTAL_SCALE as f32 * x - WISP_HORIZONTAL_WIND * t,
+        WISP_VERTICAL_SCALE * y + bank + WISP_OFFSET,
+        SKY_CELLS * WISP_HORIZONTAL_SCALE,
     );
-    let density = 0.59 * bank + 0.29 * billows + 0.12 * wisps;
+    let density = BANK_WEIGHT * bank + BILLOW_WEIGHT * billows + WISP_WEIGHT * wisps;
     let glow = (sky.phase + TAU * v * sky.bands + bank).sin();
-    let tone = sky.gain * (1.0 + sky.amplitude * (0.32 * v + CONTRAST * density + 0.08 * glow));
+    let tone = sky.gain
+        * (1.0 + sky.amplitude * (HORIZON_GLOW * v + CONTRAST * density + PHASE_GLOW * glow));
     let tint = sky.gain * sky.amplitude * COOL_TINT;
     Color {
         r: (tone - tint) as u8,

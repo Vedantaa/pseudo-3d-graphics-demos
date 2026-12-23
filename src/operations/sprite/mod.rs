@@ -1,3 +1,4 @@
+use crate::projection_tuning::{SPRITE_CENTER_HEIGHT_TILES, SPRITE_HEIGHT_TILES};
 use crate::{Cell, Map, Rectangle, TILE_SIZE, Vector2, projection::Projection};
 use std::ffi::c_int;
 
@@ -48,11 +49,13 @@ pub extern "C" fn project_sprites(
         let lateral = dy * forward_x - dx * forward_y;
         let scale = p.distance / depth;
         let x = view.x + view.width / 2.0 + lateral * scale;
-        let height = TILE_SIZE * scale;
+        let height = TILE_SIZE * SPRITE_HEIGHT_TILES * scale;
         let width = height * image.x / image.y;
         let bounds = Rectangle {
             x: x - width / 2.0,
-            y: view.y + (view.height - height) / 2.0 + p.elevation * scale,
+            y: view.y
+                + (view.height - height) / 2.0
+                + (p.eye() - SPRITE_CENTER_HEIGHT_TILES * TILE_SIZE) * scale,
             width,
             height,
         };

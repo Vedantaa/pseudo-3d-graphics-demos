@@ -1,3 +1,4 @@
+use crate::wall_tuning::{DEFAULT_SUN_X, DEFAULT_SUN_Y, SUN_RISE, SUN_X, SUN_Y, WALL_HEIGHT_TILES};
 use crate::{Map, TILE_SIZE, Vector2};
 
 #[repr(C)]
@@ -142,22 +143,32 @@ pub fn trace(
 
 // Sun toward map northwest. For each tile toward the sun, project its
 // roof down to the receiving wall. Return the highest shadow in tile widths.
+#[unsafe(export_name = "WallHeightTiles")]
+pub extern "C" fn wall_height_tiles() -> f32 {
+    WALL_HEIGHT_TILES
+}
+
 #[unsafe(export_name = "WallShadowHeight")]
 pub extern "C" fn wall_shadow_height(map: &Map, position: Vector2) -> f32 {
-    const RISE: f32 = 0.8;
-    let mut x = Axis::new(position.x, -0.8);
-    let mut y = Axis::new(position.y, -0.6);
+    let length = SUN_X.hypot(SUN_Y);
+    let (sun_x, sun_y) = if length > 0.0 {
+        (SUN_X / length, SUN_Y / length)
+    } else {
+        (DEFAULT_SUN_X, DEFAULT_SUN_Y)
+    };
+    let mut x = Axis::new(position.x, sun_x);
+    let mut y = Axis::new(position.y, sun_y);
     // Start on the sunward side of a grid line, including outer map edges.
     x.cross(0.0);
     y.cross(0.0);
     let mut distance = 0.0;
     let mut shadow = 0.0_f32;
     while x.cell >= 0 && x.cell < map.width && y.cell >= 0 && y.cell < map.height {
-        let roof = map.tiles[y.cell as usize][x.cell as usize] as f32 * 4.0;
-        shadow = shadow.max(roof - distance * RISE);
+        let roof = map.tiles[y.cell as usize][x.cell as usize] as f32 * WALL_HEIGHT_TILES;
+        shadow = shadow.max(roof - distance * SUN_RISE);
         let next = x.next.min(y.next);
         distance = next as f32 / TILE_SIZE;
-        if MAX_HEIGHT as f32 * 4.0 - distance * RISE <= shadow {
+        if MAX_HEIGHT as f32 * WALL_HEIGHT_TILES - distance * SUN_RISE <= shadow {
             break;
         }
         x.cross(next);

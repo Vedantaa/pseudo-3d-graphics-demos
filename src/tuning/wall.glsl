@@ -1,0 +1,10 @@
+const vec3 posterThresholds = vec3(0.50, 0.36, 0.28);
+const vec3 highlightInk = vec3(0.40, 0.93, 1.00);
+const vec3 lightInk = vec3(1.00, 0.32, 0.48);
+const vec3 midInk = vec3(0.72, 0.035, 0.30);
+const vec3 darkInk = vec3(0.10, 0.025, 0.17);
+const float stoneContrast = 4.0;
+const float stoneReference = 0.72;
+const float shadowStrength = 0.6;
+const float shadowEdgeWidth = 0.18;
+const vec3 shadowTint = vec3(0.42, 0.46, 0.62);

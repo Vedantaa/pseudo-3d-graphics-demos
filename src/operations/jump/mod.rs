@@ -1,9 +1,6 @@
+use crate::jump_tuning::{GRAVITY, LAUNCH_SPEED};
 use crate::{Map, TILE_SIZE, Vector2, terrain};
 
-// World units and seconds. Peak rise = speed² / (2 * gravity) = 36 units.
-// Even from level h the eye stays below a standard wall (80 + 36 + 128 < 256).
-const LAUNCH_SPEED: f32 = 240.0;
-const GRAVITY: f32 = 800.0;
 // Allow for accumulated floating-point roundoff at touchdown.
 const CONTACT_EPSILON: f32 = 0.001;
 

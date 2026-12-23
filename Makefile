@@ -18,13 +18,16 @@ clean:
 	rm -rf build
 
 MAP = src/sources/map/map.c
+PLAYER = src/player/player.c src/sources/mov-params/mov-params.c $(MAP)
 COMPOSITION = src/composition/composition.c src/sources/visual-params/visual-params.c
 
 test: operations
 	mkdir -p build
-	$(CC) $(CFLAGS) tests/player_test.c src/player/player.c src/sources/mov-params/mov-params.c $(MAP) -o build/player_test $(LIBS)
+	$(CC) $(CFLAGS) tests/player_test.c $(PLAYER) -o build/player_test $(LIBS)
 	./build/player_test
-	$(CC) $(CFLAGS) tests/jump_test.c src/player/player.c src/sources/mov-params/mov-params.c $(MAP) -o build/jump_test $(LIBS)
+	$(CC) $(CFLAGS) tests/frame_test.c src/frame.c $(PLAYER) $(COMPOSITION) -o build/frame_test $(LIBS)
+	./build/frame_test
+	$(CC) $(CFLAGS) tests/jump_test.c $(PLAYER) -o build/jump_test $(LIBS)
 	./build/jump_test
 	$(CC) $(CFLAGS) tests/shading_test.c $(COMPOSITION) -o build/shading_test $(LIBS)
 	./build/shading_test
@@ -34,7 +37,7 @@ test: operations
 	./build/sky_test
 	$(CC) $(CFLAGS) tests/projection_test.c $(MAP) -o build/projection_test $(LIBS)
 	./build/projection_test
-	$(CC) $(CFLAGS) tests/terrain_test.c src/player/player.c src/sources/mov-params/mov-params.c $(MAP) -o build/terrain_test $(LIBS)
+	$(CC) $(CFLAGS) tests/terrain_test.c $(PLAYER) -o build/terrain_test $(LIBS)
 	./build/terrain_test
 
 operations:

@@ -25,8 +25,7 @@ static int Difference(Sky a, Sky b)
 
 static void CheckClouds(void)
 {
-    Composition initial = CreateComposition();
-    initial.skySeed = 12345;
+    Composition initial = CreateComposition(12345);
     Sky start = ComposeSky(initial);
     Sky other = start;
     other.seed++;
@@ -65,7 +64,7 @@ int main(void)
 {
     CheckTuning();
     CheckClouds();
-    Composition v = CreateComposition();
+    Composition v = CreateComposition(0);
     v.params.sky = (SkyParameters){.colorHz = 0.25f, .amplitude = 1, .bands = 1};
     v = AdvanceComposition(v, 1, 0, 0);
     v.params.sky.colorHz = -0.25f;

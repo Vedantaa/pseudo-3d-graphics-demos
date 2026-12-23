@@ -13,9 +13,8 @@ typedef struct
     uint32_t skySeed;
 } Composition;
 
-Composition CreateComposition(void);
+Composition CreateComposition(uint32_t skySeed);
 Composition AdvanceComposition(Composition composition, float dt, float distance, float heading);
 Sky ComposeSky(Composition composition);
-Color CalculateWallColor(float depth);
 
 #endif

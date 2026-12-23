@@ -5,6 +5,7 @@ uniform bool effectsEnabled;
 uniform float distortion;
 uniform float waves;
 uniform float solarisation;
+uniform vec2 wallGeometry; // eye height and maximum wall height, in tiles
 
 in vec2 fragTexCoord;
 in vec4 fragColor;
@@ -30,22 +31,22 @@ float solarise(float tone, float amount)
 
 vec3 posterise(float tone)
 {
-    if (tone >= 0.50) return vec3(0.40, 0.93, 1.00);
-    if (tone >= 0.36) return vec3(1.00, 0.32, 0.48);
-    if (tone >= 0.28) return vec3(0.72, 0.035, 0.30);
-    return vec3(0.10, 0.025, 0.17);
+    if (tone >= posterThresholds.x) return highlightInk;
+    if (tone >= posterThresholds.y) return lightInk;
+    if (tone >= posterThresholds.z) return midInk;
+    return darkInk;
 }
 
 vec3 wallInk(vec3 stone, vec3 tint, float amount)
 {
-    float tone = luminance(tint) + 4.0 * (luminance(stone) - 0.72);
+    float tone = luminance(tint) + stoneContrast * (luminance(stone) - stoneReference);
     return posterise(solarise(tone, amount));
 }
 
 vec3 applyShadow(vec3 surface, float elevation, float shadowTop)
 {
-    float shade = 0.6 - smoothstep(shadowTop - 0.18, shadowTop, elevation);
-    vec3 light = mix(vec3(1.0), vec3(0.42, 0.46, 0.62), shade);
+    float shade = shadowStrength - smoothstep(shadowTop - shadowEdgeWidth, shadowTop, elevation);
+    vec3 light = mix(vec3(1.0), shadowTint, shade);
     return surface * light;
 }
 
@@ -55,8 +56,8 @@ void main()
     vec3 stone = texture(texture0, uv).rgb;
     vec3 surface = effectsEnabled ? wallInk(stone, fragColor.rgb, solarisation) : stone;
 
-    // WallSource anchors v = 0 two tiles above the base. Shadows use undistorted tile coordinates.
-    float elevation = 2.0 - fragTexCoord.y;
-    float shadowTop = fragColor.a * 36.0; // 9 standard walls, each 4 tiles high
+    // WallSource anchors v = 0 at the resting eye height. Shadows use undistorted tile coordinates.
+    float elevation = wallGeometry.x - fragTexCoord.y;
+    float shadowTop = fragColor.a * wallGeometry.y;
     finalColor = vec4(applyShadow(surface, elevation, shadowTop), 1.0);
 }

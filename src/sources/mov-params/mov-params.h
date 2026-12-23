@@ -8,6 +8,6 @@ typedef struct
 } MovementParameters;
 
 MovementParameters CreateMovementParameters(void);
-MovementParameters UpdateMovementParameters(MovementParameters pars, float dt);
+MovementParameters UpdateMovementParameters(MovementParameters pars, float direction, float dt);
 
 #endif

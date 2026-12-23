@@ -1,0 +1,17 @@
+const vec3 slate = vec3(0.255, 0.265, 0.28);
+const vec3 chalk = vec3(0.945, 0.95, 0.955);
+const vec2 warpDrift = vec2(0.23, -0.31);
+const vec2 crossWarpDrift = vec2(-0.19, 0.27);
+const float crossWarpOffset = 17.0;
+const float warpStrength = 1.65;
+const vec2 baseDrift = vec2(-0.32, 0.12);
+const vec3 layerWeights = vec3(0.66, 0.24, 0.10);
+const vec2 detailScales = vec2(3.1, 9.7);
+const vec2 detailDrifts = vec2(-0.16, 0.23);
+const vec2 veinEdges = vec2(0.012, 0.08);
+const float veinCenter = 0.54;
+const float stoneBaseTone = 0.12;
+const float stoneFieldWeight = 0.5;
+const float stoneVeinWeight = 0.5;
+const vec2 detailFade = vec2(0.035, 0.45);
+const float distantTone = 0.45;

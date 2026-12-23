@@ -1,9 +1,10 @@
+#include "../src/operations/wall/wall.h"
 #include "../src/composition/composition.h"
 #include <assert.h>
 
 static void CheckDrift(void)
 {
-    Composition start = CreateComposition();
+    Composition start = CreateComposition(0);
     assert(start.params.ground.scale > 0 && start.params.ground.contrast > 0);
     GroundParameters high = AdjustGround(start.params.ground, 1, 1, 1, 1, 100);
     assert(high.scale == 12 && high.contrast == 2 && high.speed == 3 && high.response == 3);
@@ -31,7 +32,7 @@ static void CheckDrift(void)
 int main(void)
 {
     CheckDrift();
-    WallParameters wall = CreateComposition().params.wall;
+    WallParameters wall = CreateComposition(0).params.wall;
     assert(wall.enabled);
     assert(wall.distortion == 0.025f && wall.waves == 1.0f && wall.solarisation == 3.0f);
 

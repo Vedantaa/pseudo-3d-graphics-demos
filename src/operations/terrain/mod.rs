@@ -1,12 +1,8 @@
-mod texture;
+pub(crate) mod texture;
+
+use crate::terrain_tuning::*;
 
 use crate::{Color, Map, TILE_SIZE, Vector2, projection::Projection, signals::advance_phase};
-
-// World units. The highest landing stays below the eye even from a puddle.
-const STEP: f32 = 10.0;
-const PUDDLE_DEPTH: f32 = 8.0;
-const CAMERA_SPEED: f32 = 100.0;
-const RIPPLE_HZ: f32 = 0.55;
 
 pub(crate) fn height(level: i8) -> f32 {
     if level < 0 {
@@ -49,35 +45,36 @@ pub extern "C" fn advance_water(phase: f32, dt: f32) -> f32 {
     advance_phase(phase, RIPPLE_HZ, dt)
 }
 
-const fn rgb(r: u8, g: u8, b: u8) -> Color {
-    Color { r, g, b, a: 255 }
-}
-
 #[unsafe(export_name = "GroundColor")]
 pub extern "C" fn ground_color(level: i32) -> Color {
     match level {
-        -1 => rgb(24, 155, 194),
-        1..=8 => rgb(
-            164 + 10 * level as u8,
-            92 + 12 * level as u8,
-            96 + 5 * level as u8,
-        ),
-        _ => rgb(255, 255, 255),
+        -1 => Color::rgb(WATER_LIGHT),
+        1..=8 => {
+            let channel = |i: usize| {
+                (STEP_BASE_COLOR[i] as u16 + STEP_COLOR_INCREMENT[i] as u16 * level as u16).min(255)
+                    as u8
+            };
+            Color::rgb([channel(0), channel(1), channel(2)])
+        }
+        _ => Color::rgb(FLAT_COLOR),
     }
 }
 
 // Sample ripples in world space so they stay in place as the player turns.
 fn water(x: f32, y: f32, phase: f32) -> Color {
-    let wave = (y * 0.48 + 1.8 * (x * 0.13 + phase).sin() - phase).sin()
-        + (x * 0.32 - y * 0.21 + phase).cos();
-    if wave > 1.65 {
-        rgb(172, 249, 249)
-    } else if wave > 0.65 {
-        ground_color(-1)
-    } else if wave > -0.75 {
-        rgb(23, 106, 158)
+    let wave = (y * WATER_PRIMARY_Y_FREQUENCY
+        + WATER_BEND_STRENGTH * (x * WATER_BEND_FREQUENCY + phase).sin()
+        - phase)
+        .sin()
+        + (x * WATER_SECONDARY_X_FREQUENCY - y * WATER_SECONDARY_Y_FREQUENCY + phase).cos();
+    if wave > WATER_FOAM_THRESHOLD {
+        Color::rgb(WATER_FOAM)
+    } else if wave > WATER_LIGHT_THRESHOLD {
+        Color::rgb(WATER_LIGHT)
+    } else if wave > WATER_MID_THRESHOLD {
+        Color::rgb(WATER_MID)
     } else {
-        rgb(36, 65, 124)
+        Color::rgb(WATER_DARK)
     }
 }
 
@@ -121,7 +118,7 @@ impl Column<'_> {
         let far = p.row(z, exit * self.cosine) as i32;
         // A rise exposes its vertical face. A drop hides the next tread
         // until its projected surface clears the nearer edge.
-        self.paint(near, rgb(86, 39, 68), 0.0);
+        self.paint(near, Color::rgb(RISER_COLOR), 0.0);
         if far >= self.bottom {
             return;
         }

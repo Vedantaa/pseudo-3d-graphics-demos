@@ -1,22 +1,18 @@
 #include "mov-params.h"
-#include "raylib.h"
+#include "../../tuning/movement.h"
 #include <math.h>
 
 MovementParameters CreateMovementParameters(void)
 {
     return (MovementParameters){
-        .moveSpeed = 150.0f,
-        .rotationSpeed = 2.0f
+        .moveSpeed = MOVE_SPEED,
+        .rotationSpeed = DEFAULT_ROTATION_SPEED
     };
 }
 
-MovementParameters UpdateMovementParameters(MovementParameters pars, float dt)
+MovementParameters UpdateMovementParameters(MovementParameters pars, float direction, float dt)
 {
-    if (IsKeyDown(KEY_PAGE_UP))
-        pars.rotationSpeed += dt;
-    if (IsKeyDown(KEY_PAGE_DOWN))
-        pars.rotationSpeed -= dt;
-
-    pars.rotationSpeed = fminf(10.0f, fmaxf(0.1f, pars.rotationSpeed));
+    float speed = pars.rotationSpeed + direction * ROTATION_SPEED_RATE * dt;
+    pars.rotationSpeed = fminf(MAX_ROTATION_SPEED, fmaxf(MIN_ROTATION_SPEED, speed));
     return pars;
 }

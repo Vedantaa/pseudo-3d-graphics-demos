@@ -1,11 +1,11 @@
 #include "composition.h"
-#include <limits.h>
+#include "../tuning/visual.h"
 #include "../operations/terrain/terrain.h"
 #include "../operations/signals/signals.h"
 
-Composition CreateComposition(void)
+Composition CreateComposition(uint32_t skySeed)
 {
-    return (Composition){.params = CreateVisualParameters(), .skySeed = GetRandomValue(0, INT_MAX - 1)};
+    return (Composition){.params = CreateVisualParameters(), .skySeed = skySeed};
 }
 
 Composition AdvanceComposition(Composition composition, float dt, float distance, float heading)
@@ -32,22 +32,6 @@ Sky ComposeSky(Composition composition)
         .phase = composition.colorPhase + sky.phaseOffset,
         .bands = sky.bands,
         .amplitude = sky.amplitude,
-        .gain = 127.5f * Pulse(composition.pulsePhase, sky.pulseDepth)
-    };
-}
-
-Color CalculateWallColor(float depth)
-{
-    const float attenuation = 0.010f;
-    const float brightness = 1.0f / (1.0f + attenuation * depth);
-
-    const Color light = SKYBLUE;
-    const Color shadow = MAROON;
-
-    return (Color){
-        shadow.r + (light.r - shadow.r) * brightness,
-        shadow.g + (light.g - shadow.g) * brightness,
-        shadow.b + (light.b - shadow.b) * brightness,
-        255
+        .gain = SKY_BASE_GAIN * Pulse(composition.pulsePhase, sky.pulseDepth)
     };
 }

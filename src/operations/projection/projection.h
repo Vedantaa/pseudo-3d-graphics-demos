@@ -13,6 +13,7 @@ typedef struct
     float elevation;   // Camera offset above the original floor, in world units
 } Projection;
 
+float EyeHeightTiles(void);
 float ProjectionDistance(float viewWidth, float fovDegrees);
 float RayAngle(Projection projection, int strip);
 float PerpendicularDepth(float distance, float rayAngle, float viewAngle);

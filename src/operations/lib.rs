@@ -1,4 +1,15 @@
 //! C owns all state. Exported functions borrow it only for the duration of a call.
+#[path = "../tuning/jump.rs"]
+mod jump_tuning;
+#[path = "../tuning/projection.rs"]
+mod projection_tuning;
+#[path = "../tuning/sky.rs"]
+mod sky_tuning;
+#[path = "../tuning/terrain.rs"]
+mod terrain_tuning;
+#[path = "../tuning/walls.rs"]
+mod wall_tuning;
+
 mod jump;
 mod projection;
 mod raycaster;
@@ -6,6 +17,7 @@ mod signals;
 mod sky;
 mod sprite;
 mod terrain;
+mod wall;
 
 use std::ffi::c_int;
 
@@ -32,6 +44,12 @@ pub struct Color {
     g: u8,
     b: u8,
     a: u8,
+}
+
+impl Color {
+    fn rgb([r, g, b]: [u8; 3]) -> Self {
+        Self { r, g, b, a: 255 }
+    }
 }
 
 // Mirror sources/map/map.h. Tile is a C enum with the default GCC layout.
