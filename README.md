@@ -26,6 +26,12 @@ make
 `make run` builds and launches the demo in one step. To load a specific map,
 pass its path to the executable, for example `./build/demo level-maps/terraces.txt`.
 
+## Background music
+
+Put one OGG, MP3, WAV or FLAC recording directly in `assets/music/` with any
+filename. The demo loads it on startup and loops it until exit. Leave the
+folder empty for silence.
+
 ## Moving
 
 WASD to move and shift to run and space to jump.
