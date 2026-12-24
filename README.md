@@ -12,6 +12,8 @@ Now with digital differential analyzer raycasting
 
 Most raylib use code is vibecoded. Write your own effect into artwork and add mathematical functions/physics into operations. Test different function paths and make new effects. Program is written so that one can tune parameters for most effects in src/artworks in the relative c module.
 
+Mathematical functions use rust
+
 ## Build and run
 
 On Linux, install GNU Make, GCC, Rust with Cargo, raylib with its headers,
