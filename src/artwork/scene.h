@@ -8,6 +8,6 @@
 #define DEFAULT_SOLARISATION 3.0f
 
 #define ARTWORK_SEED 7u
-#define SKY_BASE_GAIN 127.5f
+#define ARTWORK_PULSE_HZ 0.06f
 
 #endif

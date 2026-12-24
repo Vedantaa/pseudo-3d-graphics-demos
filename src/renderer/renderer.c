@@ -1,6 +1,6 @@
 #include "renderer.h"
+#include "../operations/sky/sky.h"
 #include "../operations/terrain/terrain.h"
-#include "rlgl.h"
 #include "../operations/projection/projection.h"
 #include "../operations/raycaster/raycaster.h"
 #include "../operations/sky/sky.h"
@@ -62,10 +62,10 @@ static void DrawSprites(Projection projection, Texture2D texture, const Projecte
     }
 }
 
-static void DrawSky(Sky sky, Texture2D texture, Projection projection)
+static void DrawSky(Signals signals, Texture2D texture, Projection projection)
 {
     Color pixels[texture.height * texture.width];
-    PaintSky(sky, projection, pixels, texture.width, texture.height);
+    PaintSky(signals, projection, pixels, texture.width, texture.height);
     UpdateTexture(texture, pixels);
     Rectangle source = {0, 0, texture.width, texture.height};
     Rectangle view = projection.view;
@@ -87,20 +87,22 @@ static void BeginGroundShader(RenderAssets assets, Projection view, Composition 
 
 static int DrawGround(const Map *map, Projection view, int strip, float angle,
                       float phase, ViewColumn *column, const ProjectedSprite *sprites,
-                      int spriteCount)
+                      int spriteCount, Texture2D groundShadow)
 {
     GroundSpan spans[(int)view.view.height];
     int count = CastViewRay(map, view, angle, phase, &column->layers, spans,
                             sprites, spriteCount, column->spriteClipRows);
     int bottom = view.view.y + view.view.height;
     int x = view.view.x + strip * view.stripWidth;
-    // Use the unit texture to pass ray slope and inverse depth to ground.fs.
-    Texture2D unit = {.id = rlGetTextureIdDefault(), .width = 1, .height = 1};
     for (int j = 0; j < count; j++)
     {
         Rectangle dest = {x, spans[j].top, view.stripWidth, bottom - spans[j].top};
         Rectangle uv = GroundSource(view, strip, dest, spans[j].projectionScale);
-        DrawTexturePro(unit, uv, dest, (Vector2){0}, 0, spans[j].color);
+        // DrawTexturePro normalizes its source rectangle. Preserve the encoded
+        // ray slope and inverse depth while binding the shadow texture.
+        Rectangle source = {uv.x * groundShadow.width, uv.y * groundShadow.height,
+                            uv.width * groundShadow.width, uv.height * groundShadow.height};
+        DrawTexturePro(groundShadow, source, dest, (Vector2){0}, 0, spans[j].color);
         bottom = spans[j].top;
     }
     return bottom;
@@ -143,9 +145,7 @@ static void Draw3DView(const Map *map, Player player, Composition composition, R
         .stripWidth = composition.params.stripWidth
     };
     const int numRays = (viewWidth + projection.stripWidth - 1) / projection.stripWidth;
-    Sky sky = ComposeSky(composition);
-    bool overheadWater = sky.mode == SKY_RIPPLES || sky.mode == SKY_OIL;
-    DrawSky(sky, overheadWater ? assets.rippleSky : assets.sky, projection);
+    DrawSky(composition.signals, assets.sky, projection);
 
     BeginGroundShader(assets, projection, composition);
     ProjectedSprite sprites[MAX_SPRITES];
@@ -156,7 +156,8 @@ static void Draw3DView(const Map *map, Player player, Composition composition, R
     {
         columns[i].angle = RayAngle(projection, i);
         columns[i].groundClipRow = DrawGround(map, projection, i, columns[i].angle,
-                                              composition.waterPhase, &columns[i], sprites, spriteCount);
+                                              composition.waterPhase, &columns[i], sprites, spriteCount,
+                                              assets.groundShadow);
     }
 
     EndShaderMode();

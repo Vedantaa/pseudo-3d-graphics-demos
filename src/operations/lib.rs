@@ -1,7 +1,6 @@
 //! C owns all state. Exported functions borrow it only for the duration of a call.
 #[path = "../artwork/mod.rs"]
 mod artwork;
-mod fractal;
 mod jump;
 mod noise;
 mod projection;

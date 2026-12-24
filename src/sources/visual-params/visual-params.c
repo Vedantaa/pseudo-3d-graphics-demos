@@ -14,8 +14,6 @@ VisualParameters CreateVisualParameters(void)
             .waves = DEFAULT_WAVES,
             .solarisation = DEFAULT_SOLARISATION
         },
-        .ground = GroundDefaults(),
-        .sky = SkyDefaults(),
-        .skyMode = ArtworkSkyMode()
+        .ground = GroundDefaults()
     };
 }

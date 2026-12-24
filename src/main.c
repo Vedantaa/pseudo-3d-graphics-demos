@@ -13,7 +13,7 @@ int main(int argc, char **argv)
     SetTargetFPS(60);
 
     RenderAssets assets = {0};
-    if (!LoadRenderAssets(&assets, map.spriteCount > 0))
+    if (!LoadRenderAssets(&assets, &map))
     {
         CloseWindow();
         return 1;

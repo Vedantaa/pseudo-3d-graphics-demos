@@ -2,6 +2,7 @@
 #include "rlgl.h"
 #include "../operations/projection/projection.h"
 #include "../operations/raycaster/raycaster.h"
+#include "../operations/terrain/terrain.h"
 #include "../settings/visual.h"
 #include <stdlib.h>
 #include <string.h>
@@ -12,8 +13,8 @@ void UnloadRenderAssets(RenderAssets assets)
         UnloadShader(assets.wallShader);
     if (assets.groundShader.id && assets.groundShader.id != rlGetShaderIdDefault())
         UnloadShader(assets.groundShader);
-    if (assets.rippleSky.id) UnloadTexture(assets.rippleSky);
     if (assets.sky.id) UnloadTexture(assets.sky);
+    if (assets.groundShadow.id) UnloadTexture(assets.groundShadow);
     if (assets.wall.id) UnloadTexture(assets.wall);
     if (assets.cat.id) UnloadTexture(assets.cat);
 }
@@ -72,11 +73,43 @@ static Texture2D LoadSkyTexture(int width, int height, TextureFilter filter)
     return texture;
 }
 
-bool LoadRenderAssets(RenderAssets *assets, bool hasSprites)
+// The map and sunlight are fixed. Bake shadow coverage once at sub-tile resolution.
+static Texture2D LoadGroundShadow(const Map *map)
+{
+    const int samplesPerTile = 16;
+    const float sampleSpacing = (float)TILE_SIZE / samplesPerTile;
+    const float edgeHeight = 0.18f; // In tile widths, like WallShadowHeight.
+    int width = map->width * samplesPerTile;
+    int height = map->height * samplesPerTile;
+    unsigned char *pixels = malloc((size_t)width * height);
+    if (!pixels) return (Texture2D){0};
+    for (int y = 0; y < height; y++)
+    {
+        for (int x = 0; x < width; x++)
+        {
+            Vector2 point = {(x + 0.5f) * sampleSpacing, (y + 0.5f) * sampleSpacing};
+            float elevation = GroundHeight(map, point) / TILE_SIZE;
+            float depth = WallShadowHeight(map, point) - (elevation > 0.0f ? elevation : 0.0f);
+            float coverage = depth <= 0.0f ? 0.0f : depth >= edgeHeight ? 1.0f : depth / edgeHeight;
+            pixels[y * width + x] = (unsigned char)(coverage * 255.0f);
+        }
+    }
+    Image image = {pixels, width, height, 1, PIXELFORMAT_UNCOMPRESSED_GRAYSCALE};
+    Texture2D texture = LoadTextureFromImage(image);
+    free(pixels);
+    if (texture.id)
+    {
+        SetTextureFilter(texture, TEXTURE_FILTER_BILINEAR);
+        SetTextureWrap(texture, TEXTURE_WRAP_CLAMP);
+    }
+    return texture;
+}
+
+bool LoadRenderAssets(RenderAssets *assets, const Map *map)
 {
     const char *path = "src/operations/shaders/wall.fs";
     RenderAssets a = {0};
-    if (hasSprites)
+    if (map->spriteCount > 0)
     {
         Image sprite = LoadImage("assets/sprites/cat-eff.png");
         if (!sprite.data) return false;
@@ -126,10 +159,13 @@ bool LoadRenderAssets(RenderAssets *assets, bool hasSprites)
     a.groundSignals = FindSignalUniforms(a.groundShader);
     a.cameraLoc = GetShaderLocation(a.groundShader, "camera");
     a.groundLoc = GetShaderLocation(a.groundShader, "ground");
+    const float mapSize[] = {(float)map->width, (float)map->height};
+    SetShaderValue(a.groundShader, GetShaderLocation(a.groundShader, "shadowMapSize"),
+                   mapSize, SHADER_UNIFORM_VEC2);
 
-    a.sky = LoadSkyTexture(SKY_TEXTURE_WIDTH, SKY_TEXTURE_HEIGHT, TEXTURE_FILTER_BILINEAR);
-    a.rippleSky = LoadSkyTexture(RIPPLE_TEXTURE_WIDTH, RIPPLE_TEXTURE_HEIGHT, TEXTURE_FILTER_POINT);
-    if (!a.sky.id || !a.rippleSky.id)
+    a.sky = LoadSkyTexture(SKY_TEXTURE_WIDTH, SKY_TEXTURE_HEIGHT, TEXTURE_FILTER_POINT);
+    a.groundShadow = LoadGroundShadow(map);
+    if (!a.sky.id || !a.groundShadow.id)
     {
         UnloadRenderAssets(a);
         return false;

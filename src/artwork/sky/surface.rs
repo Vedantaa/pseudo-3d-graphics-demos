@@ -1,5 +1,5 @@
 use crate::{
-    Color, TILE_SIZE,
+    TILE_SIZE,
     noise::{grid_seed, unit_noise},
     projection::{Projection, UpperPlane},
     waves::RadialWave,
@@ -21,23 +21,10 @@ const RING_SPACING: f32 = 0.31; // tiles
 const TRAIL_WIDTH: f32 = 0.95;
 const FRONT_WIDTH: f32 = 0.115;
 
-// The impact scatters bright pixels before the rings spread.
-const FLASH_DURATION: f32 = 0.30;
-const FLASH_RADIUS: f32 = 0.43; // tiles
-const FLASH_STRENGTH: f32 = 2.1;
-const GRAIN: f32 = 0.48;
-const GRAIN_CELLS: f32 = 48.0; // speckles per tile
-
-// Anything below the first threshold is black.
-const THRESHOLDS: [f32; 4] = [0.075, 0.18, 0.34, 0.64];
-const PALETTE: [u8; 5] = [0, 40, 102, 189, 255];
-
 struct Burst {
     x: f32,
     y: f32,
     strength: f32,
-    flash_radius: f32,
-    flash_strength: f32,
     wave: RadialWave,
 }
 
@@ -52,10 +39,9 @@ pub(super) struct WaveField {
     pub height: f32,
     pub slope_x: f32,
     pub slope_y: f32,
-    flash: f32,
 }
 
-pub(super) struct Ripples {
+pub(super) struct OilSurface {
     plane: Option<UpperPlane>,
     cycle: u64,
     cycle_progress: f64,
@@ -64,7 +50,7 @@ pub(super) struct Ripples {
     seed: u32,
 }
 
-impl Ripples {
+impl OilSurface {
     pub(super) fn new(seed: u32, time: f64, view: Projection) -> Self {
         let lifetime = LIFETIME.min(BURST_INTERVAL as f32);
         Self {
@@ -72,7 +58,7 @@ impl Ripples {
             cycle: (time / BURST_INTERVAL).floor() as u64,
             cycle_progress: time.rem_euclid(BURST_INTERVAL) / BURST_INTERVAL,
             lifetime,
-            reach: (lifetime * EXPANSION_SPEED + FRONT_WIDTH).max(FLASH_RADIUS),
+            reach: lifetime * EXPANSION_SPEED + FRONT_WIDTH,
             seed,
         }
     }
@@ -90,14 +76,11 @@ impl Ripples {
         let event = cell_seed ^ (cycle as u32).wrapping_mul(0x27d4_eb2f) ^ (cycle >> 32) as u32;
         let x = (cell_x as f32 + unit_noise(event ^ 0xc2b2_ae35)) * IMPACT_CELL_TILES;
         let y = (cell_y as f32 + unit_noise(event ^ 0x1656_67b1)) * IMPACT_CELL_TILES;
-        let flash_progress = (age / FLASH_DURATION).min(1.0);
         let strength = 1.0 - age / self.lifetime;
         Some(Burst {
             x,
             y,
             strength: strength * strength,
-            flash_radius: FLASH_RADIUS * flash_progress.sqrt(),
-            flash_strength: FLASH_STRENGTH * (1.0 - flash_progress),
             wave: RadialWave {
                 radius: age * EXPANSION_SPEED,
                 spacing: RING_SPACING,
@@ -121,7 +104,7 @@ impl Ripples {
         })
     }
 
-    pub(super) fn waves(&self, x: f32, y: f32, with_slope: bool) -> WaveField {
+    pub(super) fn waves(&self, x: f32, y: f32) -> WaveField {
         let mut field = WaveField::default();
         // Visit only cells close enough for a wave to reach this point.
         let min_x = impact_cell(x - self.reach);
@@ -136,43 +119,23 @@ impl Ripples {
                 let dx = x - burst.x;
                 let dy = y - burst.y;
                 let distance_squared = dx * dx + dy * dy;
-                let reach = (burst.wave.radius + burst.wave.front_width).max(burst.flash_radius);
+                let reach = burst.wave.radius + burst.wave.front_width;
                 if distance_squared >= reach * reach {
                     continue;
                 }
 
                 let distance = distance_squared.sqrt();
-                let (height, slope) = burst.wave.sample(distance, with_slope);
+                let (height, slope) = burst.wave.sample(distance, true);
                 field.height += burst.strength * height;
-                if with_slope && distance > 0.0 {
+                if distance > 0.0 {
                     let radial = burst.strength * slope / distance;
                     field.slope_x += radial * dx;
                     field.slope_y += radial * dy;
-                }
-                if distance < burst.flash_radius {
-                    let falloff = 1.0 - distance / burst.flash_radius;
-                    field.flash = field.flash.max(burst.flash_strength * falloff);
                 }
             }
         }
 
         field
-    }
-
-    pub(super) fn color(&self, u: f32, v: f32) -> Color {
-        let Some(WaterPoint { x, y, fade }) = self.point(u, v) else {
-            return Color::rgb([0; 3]);
-        };
-        let field = self.waves(x, y, false);
-        // Stable speckles on the plane break up the wave fronts.
-        let grain = unit_noise(grid_seed(
-            self.seed,
-            (x * GRAIN_CELLS).floor() as i32,
-            (y * GRAIN_CELLS).floor() as i32,
-        ));
-        let light = fade * (field.height.abs() * (1.0 - GRAIN * grain) + field.flash * grain);
-        let band = THRESHOLDS.partition_point(|threshold| light >= *threshold);
-        Color::rgb([PALETTE[band]; 3])
     }
 }
 

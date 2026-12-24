@@ -2,7 +2,6 @@
 #define VISUAL_PARAMS_H
 #include <stdbool.h>
 #include "../../operations/terrain/texture.h"
-#include "../../operations/sky/sky.h"
 
 typedef struct
 {
@@ -17,9 +16,7 @@ typedef struct
     float fov;
     int stripWidth;
     WallParameters wall;
-    SkyParameters sky;
     GroundParameters ground;
-    SkyMode skyMode;
 } VisualParameters;
 
 VisualParameters CreateVisualParameters(void);

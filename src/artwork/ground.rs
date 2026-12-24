@@ -1,10 +1,10 @@
 use crate::TILE_SIZE;
 
 // Dry ground scale, contrast, idle drift per second and drift per tile.
-const DEFAULT_SCALE: f32 = 2.4;
+const DEFAULT_SCALE: f32 = 1.0;
 const DEFAULT_CONTRAST: f32 = 1.0;
-const DEFAULT_SPEED: f32 = 0.32;
-const DEFAULT_RESPONSE: f32 = 0.42;
+const DEFAULT_SPEED: f32 = 0.20;
+const DEFAULT_RESPONSE: f32 = 0.035;
 
 #[repr(C)]
 pub struct GroundParameters {

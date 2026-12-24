@@ -9,12 +9,11 @@ static void CheckDrift(void)
     Composition idle = AdvanceComposition(start, 0.1f, 0, 0, 0);
     Composition walking = AdvanceComposition(start, 0.1f, 15, 0, 0);
     assert(idle.groundDrift > start.groundDrift && walking.groundDrift > idle.groundDrift);
-    assert(idle.skyDrift > start.skyDrift && walking.skyDrift > idle.skyDrift);
 
     Composition paused = AdvanceComposition(walking, 0, 15, 0, 0);
-    assert(paused.groundDrift == walking.groundDrift && paused.skyDrift == walking.skyDrift);
+    assert(paused.groundDrift == walking.groundDrift);
     paused = AdvanceComposition(walking, -0.1f, 15, 0, 0);
-    assert(paused.groundDrift == walking.groundDrift && paused.skyDrift == walking.skyDrift);
+    assert(paused.groundDrift == walking.groundDrift);
 
     // The ground's travel response and idle speed can be disabled independently.
     Composition noResponse = start;

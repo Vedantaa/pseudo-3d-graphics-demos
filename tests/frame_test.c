@@ -34,7 +34,7 @@ static void CheckTravel(void)
     Composition idle = AdvanceComposition(blocked, 0.1f, 0, 0, 0);
     PlayerInput input = {.forward = 1};
     UpdateFrame(&player, &blocked, &map, input, 0.1f);
-    assert(blocked.groundDrift == idle.groundDrift && blocked.skyDrift == idle.skyDrift);
+    assert(blocked.groundDrift == idle.groundDrift);
     assert(blocked.signals.distance == 0 && blocked.signals.speed == 0);
 
     Vector2 before = player.position;
@@ -44,7 +44,6 @@ static void CheckTravel(void)
     float travel = player.position.y - before.y;
     Composition expected = AdvanceComposition(CreateComposition(7), 0.1f, travel, 0, 0);
     assert(sliding.groundDrift == expected.groundDrift && sliding.groundDrift > idle.groundDrift);
-    assert(sliding.skyDrift == expected.skyDrift && sliding.skyDrift > idle.skyDrift);
     assert(sliding.signals.distance == travel && sliding.signals.speed == travel / 0.1f);
 
     UpdateFrame(&player, &sliding, &map, input, 0.1f);

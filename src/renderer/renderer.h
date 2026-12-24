@@ -13,7 +13,7 @@ typedef struct
 
 typedef struct
 {
-    Texture2D cat, wall, sky, rippleSky;
+    Texture2D cat, wall, sky, groundShadow;
     Shader wallShader, groundShader;
     float wallShadowRange;
     int cameraLoc, groundLoc;
@@ -21,7 +21,7 @@ typedef struct
     int enabledLoc, distortionLoc, wavesLoc, solarisationLoc;
 } RenderAssets;
 
-bool LoadRenderAssets(RenderAssets *assets, bool hasSprites);
+bool LoadRenderAssets(RenderAssets *assets, const Map *map);
 void UnloadRenderAssets(RenderAssets assets);
 void DrawFrame(const Map *map, Player player, Composition composition, RenderAssets assets);
 

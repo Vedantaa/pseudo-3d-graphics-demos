@@ -10,7 +10,6 @@ Composition CreateComposition(uint32_t seed)
 
 Composition AdvanceComposition(Composition composition, float dt, float distance, float heading, float height)
 {
-    SkyParameters sky = composition.params.sky;
     Signals *signals = &composition.signals;
     float rise = height - signals->height;
     signals->heading = heading;
@@ -25,25 +24,8 @@ Composition AdvanceComposition(Composition composition, float dt, float distance
     signals->speed = distance / dt;
     signals->verticalSpeed = rise / dt;
     composition.groundDrift = AdvanceGroundDrift(composition.groundDrift, composition.params.ground, dt, distance);
-    composition.skyDrift = AdvanceSkyDrift(composition.skyDrift, sky.colorHz, dt, distance);
-    composition.colorPhase = AdvancePhase(composition.colorPhase, sky.colorHz, dt);
-    composition.pulsePhase = AdvancePhase(composition.pulsePhase, sky.pulseHz, dt);
+    composition.pulsePhase = AdvancePhase(composition.pulsePhase, ARTWORK_PULSE_HZ, dt);
     signals->pulse = Pulse(composition.pulsePhase, 1.0f);
     composition.waterPhase = AdvanceWater(composition.waterPhase, dt);
     return composition;
-}
-
-// Combine the two signals once per frame, before sampling the sky.
-Sky ComposeSky(Composition composition)
-{
-    SkyParameters sky = composition.params.sky;
-    return (Sky){
-        .drift = composition.skyDrift,
-        .signals = composition.signals,
-        .mode = composition.params.skyMode,
-        .phase = composition.colorPhase + sky.phaseOffset,
-        .bands = sky.bands,
-        .amplitude = sky.amplitude,
-        .gain = SKY_BASE_GAIN * Pulse(composition.pulsePhase, sky.pulseDepth)
-    };
 }

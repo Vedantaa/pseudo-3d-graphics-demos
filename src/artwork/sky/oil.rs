@@ -1,4 +1,4 @@
-use super::ripples::{PLANE_HEIGHT_TILES, Ripples, WaterPoint};
+use super::surface::{PLANE_HEIGHT_TILES, OilSurface, WaterPoint};
 use crate::{
     Color, TILE_SIZE,
     noise::{smoothstep, value_noise},
@@ -44,7 +44,7 @@ fn drift(signals: Signals) -> [f32; 2] {
 }
 
 pub(super) struct OilSky {
-    surface: Ripples,
+    surface: OilSurface,
     seed: u32,
     drift: [f32; 2],
     eye_x: f32,
@@ -56,7 +56,7 @@ impl OilSky {
     pub(super) fn new(signals: Signals, view: Projection) -> Self {
         let Signals { seed, time, .. } = signals;
         Self {
-            surface: Ripples::new(seed, time, view),
+            surface: OilSurface::new(seed, time, view),
             seed,
             drift: drift(signals),
             eye_x: view.origin.x / TILE_SIZE,
@@ -88,8 +88,8 @@ impl OilSky {
             return Color::rgb([0; 3]);
         }
 
-        // Tilt the surface normal with the same radial waves as the ripple sky.
-        let field = self.surface.waves(x, y, true);
+        // Tilt the surface normal with radial waves.
+        let field = self.surface.waves(x, y);
         let normal_x = -WAVE_HEIGHT * field.slope_x;
         let normal_y = -WAVE_HEIGHT * field.slope_y;
         let view_x = x - self.eye_x;

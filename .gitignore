@@ -49,3 +49,6 @@ context.md
 # Local Codex agents and workflow
 /.codex/agents/
 /AGENTS.md
+
+program-parts.md
+/old-stuff-dont-use/
